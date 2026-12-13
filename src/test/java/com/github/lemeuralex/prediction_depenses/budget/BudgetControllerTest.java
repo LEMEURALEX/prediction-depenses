@@ -41,7 +41,7 @@ class BudgetControllerTest {
     }
 
     @Test
-    void erreur_400_repartion_not_number() throws Exception {
+    void erreur_400_repartition_not_number() throws Exception {
         mockMvc.perform(get("/api/budget/repartition?revenu=abc"))
                 .andExpect(status().isBadRequest());
 
