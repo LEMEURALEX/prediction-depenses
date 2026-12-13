@@ -9,9 +9,11 @@ import org.springframework.stereotype.Service;
 public class BudgetService {
 
     public Repartition getRepartition(BigDecimal revenu) {
-        BigDecimal besoin = revenu.multiply(BigDecimal.valueOf(0.5)).setScale(2, RoundingMode.HALF_EVEN);
-        BigDecimal envie = revenu.multiply(BigDecimal.valueOf(0.3)).setScale(2, RoundingMode.HALF_EVEN);
-        BigDecimal epargne = revenu.multiply(BigDecimal.valueOf(0.2)).setScale(2, RoundingMode.HALF_EVEN);
+        BigDecimal total = revenu.setScale(2, RoundingMode.HALF_EVEN);
+        BigDecimal besoin = total.multiply(BigDecimal.valueOf(0.5)).setScale(2, RoundingMode.HALF_EVEN);
+        BigDecimal envie = total.multiply(BigDecimal.valueOf(0.3)).setScale(2, RoundingMode.HALF_EVEN);
+        // l'épargne absorbe les écarts d'arrondi : besoin + envie + epargne == total
+        BigDecimal epargne = total.subtract(besoin).subtract(envie);
         return new Repartition(besoin, envie, epargne);
     }
     

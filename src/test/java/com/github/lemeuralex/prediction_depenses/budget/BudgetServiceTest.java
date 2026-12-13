@@ -32,11 +32,21 @@ class BudgetServiceTest {
         }
 
         @Test
-        void gestion_arrondit() {
+        void gestion_arrondi() {
             // 0.05 * 0.5 = 0.025 -> HALF_EVEN donne 0.02 (HALF_UP donnerait 0.03)
             Repartition repartition = service.getRepartition(new BigDecimal("0.05"));
 
             assertThat(repartition.besoin()).isEqualTo(new BigDecimal("0.02"));
+        }
+
+        @Test
+        void somme_egale_revenu() {
+            // 500.005 / 300.003 / 200.002 arrondis séparément donnent 1000.00 : un centime perdu
+            BigDecimal revenu = new BigDecimal("1000.01");
+            Repartition repartition = service.getRepartition(revenu);
+
+            BigDecimal somme = repartition.besoin().add(repartition.envie()).add(repartition.epargne());
+            assertThat(somme).isEqualByComparingTo(revenu);
         }
     }
 }
