@@ -5,10 +5,7 @@ import java.math.RoundingMode;
 
 import org.springframework.stereotype.Service;
 
-import lombok.RequiredArgsConstructor;
-
 @Service
-@RequiredArgsConstructor
 public class BudgetService {
 
     public Repartition getRepartition(BigDecimal revenu) {
