@@ -1,0 +1,18 @@
+package com.github.lemeuralex.prediction_depenses.mouvement;
+
+import java.math.BigDecimal;
+
+public record MouvementResponse(Long id, String libelle, BigDecimal montant, Sens sens, Recurrence recurrence, Categorie categorie, String dateMouvement) {
+
+    static MouvementResponse fromMouvement(Mouvement mouvement) {
+        return new MouvementResponse(
+                mouvement.getId(),
+                mouvement.getLibelle(),
+                mouvement.getMontant(),
+                mouvement.getSens(),
+                mouvement.getRecurrence(),
+                mouvement.getCategorie(),
+                mouvement.getDateMouvement().toString()
+        );
+    }
+}
