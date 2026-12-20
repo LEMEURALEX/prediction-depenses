@@ -1,13 +1,20 @@
 package com.github.lemeuralex.prediction_depenses.mouvement;
 
-import java.time.LocalDate;
 import java.util.List;
 
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import lombok.AllArgsConstructor;
+
+@Service
+@AllArgsConstructor
 public class MouvementService {
 
     MouvementRepository mouvementRepository;
 
-    protected MouvementResponse createMouvement(MouvementRequest request) {
+    @Transactional
+    public MouvementResponse createMouvement(MouvementRequest request) {
 
         Mouvement mouvement = new Mouvement(
                 request.libelle(),
@@ -15,7 +22,7 @@ public class MouvementService {
                 request.sens(),
                 request.recurrence(),
                 request.categorie(),
-                LocalDate.parse(request.dateMouvement())
+                request.dateMouvement()
         );
 
         mouvementRepository.saveAndFlush(mouvement);
@@ -23,19 +30,22 @@ public class MouvementService {
         return MouvementResponse.fromMouvement(mouvement);
     }
 
-    protected List<MouvementResponse> getAllMouvements() {
+    @Transactional(readOnly = true)
+    public List<MouvementResponse> getAllMouvements() {
         return mouvementRepository.findAll().stream()
                 .map(MouvementResponse::fromMouvement)
                 .toList();
     }
 
-    protected MouvementResponse findMouvementById(Long id) {
+    @Transactional(readOnly = true)
+    public MouvementResponse findMouvementById(Long id) {
         return mouvementRepository.findById(id)
         .map(MouvementResponse::fromMouvement)
         .orElseThrow(() -> new IllegalArgumentException("Mouvement not found"));
     }
 
-    protected void deleteMouvement(Long id) {
+    @Transactional
+    public void deleteMouvement(Long id) {
         mouvementRepository.deleteById(id);
     }
 }

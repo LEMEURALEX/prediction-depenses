@@ -1,37 +1,53 @@
 package com.github.lemeuralex.prediction_depenses.mouvement;
 
+import java.net.URI;
 import java.util.List;
 
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
+import lombok.RequiredArgsConstructor;
+
+@RestController
 @RequestMapping("/api/mouvements")
+@RequiredArgsConstructor
 public class MouvementController {
 
-    MouvementService mouvementService;
+    private final MouvementService mouvementService;
 
-    @Transactional
-    public MouvementResponse createMouvement(MouvementRequest request) {
-        return mouvementService.createMouvement(request);
+    @PostMapping
+    public ResponseEntity<MouvementResponse> createMouvement(@RequestBody MouvementRequest request) {
+        MouvementResponse response = mouvementService.createMouvement(request);
+
+        URI location = ServletUriComponentsBuilder.fromCurrentRequest()
+                .path("/{id}")
+                .buildAndExpand(response.id())
+                .toUri();
+
+        return ResponseEntity.created(location).body(response);
     }
 
-    @Transactional(readOnly = true)
-    @RequestMapping("/{id}")
-    public MouvementResponse findMouvementById(Long id) {
-        return mouvementService.findMouvementById(id);
+    @GetMapping("/{id}")
+    public ResponseEntity<MouvementResponse> findMouvementById(@PathVariable Long id) {
+        return ResponseEntity.ok(mouvementService.findMouvementById(id));
     }
 
-    @Transactional(readOnly = true)
-    @RequestMapping("/all")
-    public List<MouvementResponse> getAllMouvements() {
-        return mouvementService.getAllMouvements();
+    @GetMapping
+    public ResponseEntity<List<MouvementResponse>> getAllMouvements() {
+        return ResponseEntity.ok(mouvementService.getAllMouvements());
     }
 
-    @Transactional
-    @RequestMapping(value = "/{id}", method = RequestMethod.DELETE)
-    public void deleteMouvement(Long id) {
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteMouvement(@PathVariable Long id) {
         mouvementService.deleteMouvement(id);
+        return ResponseEntity.noContent().build();
     }
 
 }
