@@ -5,13 +5,13 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
 
 @Service
-@AllArgsConstructor
+@RequiredArgsConstructor
 public class MouvementService {
 
-    MouvementRepository mouvementRepository;
+    private final  MouvementRepository mouvementRepository;
 
     @Transactional
     public MouvementResponse createMouvement(MouvementRequest request) {
@@ -25,7 +25,7 @@ public class MouvementService {
                 request.dateMouvement()
         );
 
-        mouvementRepository.saveAndFlush(mouvement);
+        mouvementRepository.save(mouvement);
         
         return MouvementResponse.fromMouvement(mouvement);
     }
