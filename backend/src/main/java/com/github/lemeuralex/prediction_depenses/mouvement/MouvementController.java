@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 @RestController
@@ -23,7 +24,7 @@ public class MouvementController {
     private final MouvementService mouvementService;
 
     @PostMapping
-    public ResponseEntity<MouvementResponse> createMouvement(@RequestBody MouvementRequest request) {
+    public ResponseEntity<MouvementResponse> createMouvement(@Valid @RequestBody MouvementRequest request) {
         MouvementResponse response = mouvementService.createMouvement(request);
 
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()

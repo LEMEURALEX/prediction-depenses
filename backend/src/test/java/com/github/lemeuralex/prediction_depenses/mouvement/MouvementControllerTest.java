@@ -1,7 +1,9 @@
 package com.github.lemeuralex.prediction_depenses.mouvement;
 
 import static org.hamcrest.Matchers.endsWith;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -69,5 +71,55 @@ class MouvementControllerTest {
                 .andExpect(jsonPath("$.categorie").value("BESOIN"));
 
         verify(mouvementService).createMouvement(mouvementRequest);
+    }
+
+    @Test
+    void refuse_un_montant_negatif() throws Exception {
+        verifierRefus("""
+                        {
+                          "libelle": "Loyer",
+                          "montant": -650.00,
+                          "sens": "DEPENSE",
+                          "recurrence": "FIXE",
+                          "categorie": "BESOIN",
+                          "dateMouvement": "2026-12-05"
+                        }
+                        """);
+    }
+
+    @Test
+    void refuse_une_depense_sans_categorie() throws Exception {
+        verifierRefus("""
+                        {
+                          "libelle": "Loyer",
+                          "montant": 650.00,
+                          "sens": "DEPENSE",
+                          "recurrence": "FIXE",
+                          "dateMouvement": "2026-12-05"
+                        }
+                        """);
+    }
+
+    @Test
+    void refuse_une_entree_avec_categorie() throws Exception {
+        verifierRefus("""
+                        {
+                          "libelle": "Loyer",
+                          "montant": 650.00,
+                          "sens": "ENTREE",
+                          "recurrence": "FIXE",
+                          "categorie": "BESOIN",
+                          "dateMouvement": "2026-12-05"
+                        }
+                        """);
+    }
+
+    private void verifierRefus(String corps) throws Exception {
+        mockMvc.perform(post("/api/mouvements")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(corps))
+                .andExpect(status().isBadRequest());
+
+        verify(mouvementService, never()).createMouvement(any());
     }
 }
