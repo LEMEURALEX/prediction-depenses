@@ -62,6 +62,11 @@ class MouvementRequestTest {
         }
 
         @Test
+        void un_libelle_compose_uniquement_d_espaces() {
+            assertThat(champsEnErreur(depense("   ", MONTANT))).containsExactly("libelle");
+        }
+
+        @Test
         void un_libelle_de_plus_de_255_caracteres() {
             assertThat(champsEnErreur(depense("a".repeat(256), MONTANT))).containsExactly("libelle");
         }
@@ -69,6 +74,11 @@ class MouvementRequestTest {
         @Test
         void un_montant_absent() {
             assertThat(champsEnErreur(depense("Loyer", null))).containsExactly("montant");
+        }
+
+        @Test
+        void un_montant_a_zero() {
+            assertThat(champsEnErreur(depense("Loyer", BigDecimal.ZERO))).containsExactly("montant");
         }
 
         @Test
@@ -92,6 +102,17 @@ class MouvementRequestTest {
             assertThat(champsEnErreur(new MouvementRequest(
                     "Loyer", MONTANT, Sens.DEPENSE, Recurrence.FIXE, Categorie.BESOIN, null)))
                     .containsExactly("dateMouvement");
+        }
+
+        @Test
+        void une_depense_sans_categorie() {
+            assertThat(champsEnErreur(mouvement(Sens.DEPENSE, null))).containsExactly("categorieCoherente");
+        }
+
+        @Test
+        void une_entree_avec_categorie() {
+            assertThat(champsEnErreur(mouvement(Sens.ENTREE, Categorie.BESOIN)))
+                    .containsExactly("categorieCoherente");
         }
     }
 
