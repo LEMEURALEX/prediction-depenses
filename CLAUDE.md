@@ -28,6 +28,8 @@ Java 25, Spring Boot 4.2, Maven, PostgreSQL 18, Flyway, JUnit 5, AssertJ, Testco
 
 ## Tests (obligatoires pour toute modification)
 - Métier : test unitaire sans Spring.
+- Organiser les tests avec `@Nested` par comportement `Accepte`/`Refus`, sur le modèle de `MouvementRepositoryTest`.
+- Pour chaque contrainte, tester une valeur invalide non nulle, pas seulement `null`.
 - Controller : `@WebMvcTest` + `@MockitoBean`.
 - Repository : `@DataJpaTest` + `@Import(TestcontainersConfiguration.class)`.
 - Dates fixes dans les tests, jamais `LocalDate.now()`.
@@ -37,3 +39,4 @@ Java 25, Spring Boot 4.2, Maven, PostgreSQL 18, Flyway, JUnit 5, AssertJ, Testco
 - Petits commits, un seul sujet par commit, messages en français.
 - La CI doit être verte avant toute demande de revue.
 - Ne pas ajouter de dépendance sans le signaler explicitement dans la PR.
+- Nommage des branches : `feature/nom-branche` pour les issue ajoutant une fonctionnalité, `bugfix/nom-branche` pour les issues corrigeant un bug ou une erreur, `chore/nom-branche` pour la mise à jour de la documentation, configuration ou monté de version.
