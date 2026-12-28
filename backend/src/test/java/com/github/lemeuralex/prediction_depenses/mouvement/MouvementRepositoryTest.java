@@ -53,7 +53,7 @@ class MouvementRepositoryTest {
     class CheckEnums {
 
         @Nested
-        class Refus_DataIntegrityViolationException {
+        class Refuse_DataIntegrityViolationException {
 
             @Test
             void sens() {
