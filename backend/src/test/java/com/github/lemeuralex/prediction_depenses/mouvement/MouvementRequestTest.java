@@ -106,13 +106,13 @@ class MouvementRequestTest {
 
         @Test
         void une_depense_sans_categorie() {
-            assertThat(champsEnErreur(mouvement(Sens.DEPENSE, null))).containsExactly("categorieCoherente");
+            assertThat(champsEnErreur(mouvement(Sens.DEPENSE, null))).containsExactly("categorie");
         }
 
         @Test
         void une_entree_avec_categorie() {
             assertThat(champsEnErreur(mouvement(Sens.ENTREE, Categorie.BESOIN)))
-                    .containsExactly("categorieCoherente");
+                    .containsExactly("categorie");
         }
     }
 

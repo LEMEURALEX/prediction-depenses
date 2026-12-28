@@ -23,9 +23,7 @@ public class GestionnaireErreurs extends ResponseEntityExceptionHandler {
     private record ErreurChamp(String champ, String message) {
 
         static ErreurChamp from(FieldError erreur) {
-            // categorieCoherente est une règle interne : le client ne connaît que le champ categorie
-            String champ = "categorieCoherente".equals(erreur.getField()) ? "categorie" : erreur.getField();
-            return new ErreurChamp(champ, erreur.getDefaultMessage());
+            return new ErreurChamp(erreur.getField(), erreur.getDefaultMessage());
         }
     }
 
