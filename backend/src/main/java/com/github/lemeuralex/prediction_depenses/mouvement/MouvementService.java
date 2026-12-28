@@ -41,11 +41,14 @@ public class MouvementService {
     public MouvementResponse findMouvementById(Long id) {
         return mouvementRepository.findById(id)
         .map(MouvementResponse::fromMouvement)
-        .orElseThrow(() -> new IllegalArgumentException("Mouvement not found"));
+        .orElseThrow(() -> new MouvementIntrouvableException(id));
     }
 
     @Transactional
     public void deleteMouvement(Long id) {
-        mouvementRepository.deleteById(id);
+        // deleteById ignore silencieusement un id inconnu
+        Mouvement mouvement = mouvementRepository.findById(id)
+                .orElseThrow(() -> new MouvementIntrouvableException(id));
+        mouvementRepository.delete(mouvement);
     }
 }
