@@ -27,20 +27,20 @@ public class MouvementService {
 
         mouvementRepository.save(mouvement);
         
-        return MouvementResponse.fromMouvement(mouvement);
+        return MouvementResponse.from(mouvement);
     }
 
     @Transactional(readOnly = true)
     public List<MouvementResponse> getAllMouvements() {
         return mouvementRepository.findAll().stream()
-                .map(MouvementResponse::fromMouvement)
+                .map(MouvementResponse::from)
                 .toList();
     }
 
     @Transactional(readOnly = true)
     public MouvementResponse findMouvementById(Long id) {
         return mouvementRepository.findById(id)
-        .map(MouvementResponse::fromMouvement)
+        .map(MouvementResponse::from)
         .orElseThrow(() -> new MouvementIntrouvableException(id));
     }
 
