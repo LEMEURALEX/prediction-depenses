@@ -5,7 +5,7 @@ import java.time.LocalDate;
 
 public record MouvementResponse(Long id, String libelle, BigDecimal montant, Sens sens, Recurrence recurrence, Categorie categorie, LocalDate dateMouvement) {
 
-    static MouvementResponse fromMouvement(Mouvement mouvement) {
+    static MouvementResponse from(Mouvement mouvement) {
         return new MouvementResponse(
                 mouvement.getId(),
                 mouvement.getLibelle(),

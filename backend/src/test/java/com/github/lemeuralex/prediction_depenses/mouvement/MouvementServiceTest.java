@@ -30,7 +30,7 @@ class MouvementServiceTest {
         void la_lecture_d_un_id_connu() {
             given(repository.findById(1L)).willReturn(Optional.of(mouvement));
 
-            assertThat(service.findMouvementById(1L)).isEqualTo(MouvementResponse.fromMouvement(mouvement));
+            assertThat(service.findMouvementById(1L)).isEqualTo(MouvementResponse.from(mouvement));
         }
 
         @Test
