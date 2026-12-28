@@ -97,7 +97,7 @@ class MouvementControllerTest {
                               "categorie": "BESOIN",
                               "dateMouvement": "2026-12-05"
                             }
-                            """);
+                            """, "montant");
         }
 
         @Test
@@ -110,7 +110,7 @@ class MouvementControllerTest {
                               "recurrence": "FIXE",
                               "dateMouvement": "2026-12-05"
                             }
-                            """);
+                            """, "categorie");
         }
 
         @Test
@@ -124,7 +124,7 @@ class MouvementControllerTest {
                               "categorie": "BESOIN",
                               "dateMouvement": "2026-12-05"
                             }
-                            """);
+                            """, "categorie");
         }
 
         @Test
@@ -149,11 +149,15 @@ class MouvementControllerTest {
                 .andExpect(jsonPath("$.detail").value("Aucun mouvement avec l'id 42"));
     }
 
-    private void verifierRefus(String corps) throws Exception {
+    private void verifierRefus(String corps, String champ) throws Exception {
         mockMvc.perform(post("/api/mouvements")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(corps))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.erreurs.length()").value(1))
+                .andExpect(jsonPath("$.erreurs[0].champ").value(champ))
+                .andExpect(jsonPath("$.erreurs[0].message").isNotEmpty());
 
         verify(mouvementService, never()).createMouvement(any());
     }
