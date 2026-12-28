@@ -19,7 +19,21 @@
 
 	<properties>
 		<java.version>25</java.version>
+		<spring-modulith.version>2.2.0</spring-modulith.version>
 	</properties>
+
+	<!-- Fixe la version des dépendances Spring Modulith, que Spring Boot ne gère pas -->
+	<dependencyManagement>
+		<dependencies>
+			<dependency>
+				<groupId>org.springframework.modulith</groupId>
+				<artifactId>spring-modulith-bom</artifactId>
+				<version>${spring-modulith.version}</version>
+				<type>pom</type>
+				<scope>import</scope>
+			</dependency>
+		</dependencies>
+	</dependencyManagement>
 
 	<dependencies>
 
@@ -63,6 +77,13 @@
 			<artifactId>flyway-database-postgresql</artifactId>
 		</dependency>
 
+		<!-- ==================== Architecture ==================== -->
+		<!-- Déclaration des modules et de leurs dépendances autorisées (@ApplicationModule) -->
+		<dependency>
+			<groupId>org.springframework.modulith</groupId>
+			<artifactId>spring-modulith-api</artifactId>
+		</dependency>
+
 		<!-- ==================== Outils de développement ==================== -->
 		<!-- Génère getters, setters et constructeurs à la compilation -->
 		<dependency>
@@ -94,6 +115,13 @@
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-flyway-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+
+		<!-- Vérification des dépendances entre modules et génération de leur documentation -->
+		<dependency>
+			<groupId>org.springframework.modulith</groupId>
+			<artifactId>spring-modulith-starter-test</artifactId>
 			<scope>test</scope>
 		</dependency>
 
