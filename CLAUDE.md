@@ -4,8 +4,7 @@ Application de budget selon la règle 50/30/20 (besoins / envies / épargne).
 
 ## Commandes
 - Base locale : `docker compose up -d` (identifiants dans `.env`, voir `.env.example`).
-- Build + tests : `cd backend && ./mvnw verify` (Docker requis : Testcontainers).
-- Utiliser `./mvnw -q verify` (sortie réduite aux erreurs).
+- Build + tests : `cd backend && ./mvnw -q verify` (Docker requis : Testcontainers, sortie réduite aux erreurs).
 
 ## Stack
 Java 25, Spring Boot 4.2, Maven, PostgreSQL 18, Flyway, JUnit 5, AssertJ, Testcontainers.
@@ -15,6 +14,7 @@ Java 25, Spring Boot 4.2, Maven, PostgreSQL 18, Flyway, JUnit 5, AssertJ, Testco
 - Dépendances autorisées : `prediction → budget → mouvement`. Jamais l'inverse.
 - `commun/` ne dépend d'aucune fonctionnalité. Les fonctionnalités peuvent dépendre de `commun/`.
 - Aucun nom propre à une fonctionnalité (classe, champ, chaîne) dans `commun/`.
+- Les dépendances autorisées sont déclarées dans le `package-info.java` de chaque module et vérifiées par `ArchitectureTest`.
 - Controller (HTTP uniquement) → Service (métier, `@Transactional`) → Repository.
 
 ## Conventions
