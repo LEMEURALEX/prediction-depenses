@@ -1,6 +1,8 @@
 package com.github.lemeuralex.prediction_depenses.mouvement;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.endsWith;
+import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.willThrow;
@@ -140,9 +142,38 @@ class MouvementControllerTest {
 
             verifierIntrouvable(mockMvc.perform(delete("/api/mouvements/42")));
         }
+
+        @Test
+        void un_json_illisible() throws Exception {
+            mockMvc.perform(post("/api/mouvements")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("{ \"libelle\": "))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
+        }
+
+        @Test
+        void un_id_non_numerique() throws Exception {
+            mockMvc.perform(get("/api/mouvements/abc"))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
+        }
+
+        @Test
+        void une_erreur_inattendue_sans_detail_technique() throws Exception {
+            given(mouvementService.findMouvementById(1L)).willThrow(new RuntimeException("secret interne"));
+
+            mockMvc.perform(get("/api/mouvements/1"))
+                    .andExpect(status().isInternalServerError())
+                    .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                    .andExpect(jsonPath("$.title").value("Erreur interne"))
+                    .andExpect(jsonPath("$.detail").doesNotExist())
+                    .andExpect(content().string(not(containsString("secret interne"))));
+        }
     }
 
-    private void verifierIntrouvable(ResultActions reponse) throws Exception {
+    private void verifierIntrouvable
+(ResultActions reponse) throws Exception {
         reponse.andExpect(status().isNotFound())
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.title").value("Mouvement introuvable"))

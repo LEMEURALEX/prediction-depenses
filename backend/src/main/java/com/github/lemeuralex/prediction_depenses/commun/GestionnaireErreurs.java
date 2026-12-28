@@ -38,7 +38,18 @@ public class GestionnaireErreurs extends ResponseEntityExceptionHandler {
         return probleme;
     }
 
+    @ExceptionHandler
+    ProblemDetail gererErreurInattendue(Exception exception) {
+        log.error("Erreur interne", exception);
+
+        // Aucun détail : le message de l'exception peut révéler des informations techniques
+        ProblemDetail probleme = ProblemDetail.forStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+        probleme.setTitle("Erreur interne");
+        return probleme;
+    }
+
     @Override
+
     protected ResponseEntity<Object> handleMethodArgumentNotValid(MethodArgumentNotValidException exception,
             HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         List<ErreurChamp> erreurs = exception.getBindingResult().getFieldErrors().stream()
