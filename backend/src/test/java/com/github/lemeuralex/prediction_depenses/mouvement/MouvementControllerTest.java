@@ -3,9 +3,13 @@ package com.github.lemeuralex.prediction_depenses.mouvement;
 import static org.hamcrest.Matchers.endsWith;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -20,6 +24,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 
 @WebMvcTest(MouvementController.class)
 class MouvementControllerTest {
@@ -121,6 +126,27 @@ class MouvementControllerTest {
                             }
                             """);
         }
+
+        @Test
+        void la_lecture_d_un_id_inconnu() throws Exception {
+            given(mouvementService.findMouvementById(42L)).willThrow(new MouvementIntrouvableException(42L));
+
+            verifierIntrouvable(mockMvc.perform(get("/api/mouvements/42")));
+        }
+
+        @Test
+        void la_suppression_d_un_id_inconnu() throws Exception {
+            willThrow(new MouvementIntrouvableException(42L)).given(mouvementService).deleteMouvement(42L);
+
+            verifierIntrouvable(mockMvc.perform(delete("/api/mouvements/42")));
+        }
+    }
+
+    private void verifierIntrouvable(ResultActions reponse) throws Exception {
+        reponse.andExpect(status().isNotFound())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.title").value("Mouvement introuvable"))
+                .andExpect(jsonPath("$.detail").value("Aucun mouvement avec l'id 42"));
     }
 
     private void verifierRefus(String corps) throws Exception {
