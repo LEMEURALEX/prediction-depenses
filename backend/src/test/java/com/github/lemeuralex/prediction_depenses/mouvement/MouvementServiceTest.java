@@ -10,6 +10,8 @@ import static org.mockito.Mockito.verify;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Nested;
@@ -51,6 +53,15 @@ class MouvementServiceTest {
 
         @Nested
         class Accepte {
+
+            @Test
+            void mois_du_premier_au_dernier_jour() {
+                given(repository.findByPeriode(LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 31)))
+                        .willReturn(List.of(mouvement));
+
+                assertThat(service.findMouvementsByMois(YearMonth.of(2026, 12)))
+                        .containsExactly(MouvementResponse.from(mouvement));
+            }
 
             @Test
             void id_connu() {
