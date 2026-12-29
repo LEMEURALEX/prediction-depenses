@@ -1,53 +1,42 @@
 package com.github.lemeuralex.prediction_depenses.budget;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.mock;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.List;
 
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+import com.github.lemeuralex.prediction_depenses.mouvement.MouvementResponse;
+import com.github.lemeuralex.prediction_depenses.mouvement.MouvementService;
+import com.github.lemeuralex.prediction_depenses.mouvement.Recurrence;
+import com.github.lemeuralex.prediction_depenses.mouvement.Sens;
+
+/** Le calcul lui-même est testé dans {@link CalculBudgetTest}. */
 class BudgetServiceTest {
 
-    private final BudgetService service = new BudgetService();
+    private final MouvementService mouvementService = mock(MouvementService.class);
+    private final BudgetService service = new BudgetService(mouvementService);
 
     @Nested
     class Accepte {
 
         @Test
-        void revenu_entier() {
-            Repartition repartition = service.getRepartition(new BigDecimal("2000"));
+        void mouvements_du_mois_demande() {
+            YearMonth mois = YearMonth.of(2026, 12);
+            given(mouvementService.findMouvementsByMois(mois)).willReturn(List.of(
+                    new MouvementResponse(1L, "Salaire", new BigDecimal("2000.00"), Sens.ENTREE, Recurrence.FIXE,
+                            null, LocalDate.of(2026, 1, 1))));
 
-            assertThat(repartition.besoin()).isEqualTo(new BigDecimal("1000.00"));
-            assertThat(repartition.envie()).isEqualTo(new BigDecimal("600.00"));
-            assertThat(repartition.epargne()).isEqualTo(new BigDecimal("400.00"));
-        }
+            BudgetMensuel budget = service.getBudgetMensuel(mois);
 
-        @Test
-        void revenu_avec_centimes() {
-            Repartition repartition = service.getRepartition(new BigDecimal("2150.50"));
-
-            assertThat(repartition.besoin()).isEqualTo(new BigDecimal("1075.25"));
-            assertThat(repartition.envie()).isEqualTo(new BigDecimal("645.15"));
-            assertThat(repartition.epargne()).isEqualTo(new BigDecimal("430.10"));
-        }
-
-        @Test
-        void arrondi_half_even() {
-            // 0.05 * 0.5 = 0.025 -> HALF_EVEN donne 0.02 (HALF_UP donnerait 0.03)
-            Repartition repartition = service.getRepartition(new BigDecimal("0.05"));
-
-            assertThat(repartition.besoin()).isEqualTo(new BigDecimal("0.02"));
-        }
-
-        @Test
-        void somme_egale_revenu() {
-            // 500.005 / 300.003 / 200.002 arrondis séparément donnent 1000.00 : un centime perdu
-            BigDecimal revenu = new BigDecimal("1000.01");
-            Repartition repartition = service.getRepartition(revenu);
-
-            BigDecimal somme = repartition.besoin().add(repartition.envie()).add(repartition.epargne());
-            assertThat(somme).isEqualByComparingTo(revenu);
+            assertThat(budget.mois()).isEqualTo(mois);
+            assertThat(budget.revenus()).isEqualTo(new BigDecimal("2000.00"));
         }
     }
 }

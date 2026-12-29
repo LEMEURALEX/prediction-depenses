@@ -1,10 +1,11 @@
 package com.github.lemeuralex.prediction_depenses.budget;
 
-import java.math.BigDecimal;
+import java.time.YearMonth;
 
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import lombok.RequiredArgsConstructor;
@@ -13,11 +14,11 @@ import lombok.RequiredArgsConstructor;
 @RequestMapping("/api/budget")
 @RequiredArgsConstructor
 public class BudgetController {
-    
+
     private final BudgetService budgetService;
 
-    @GetMapping("/repartition")
-    public Repartition getRepartition(@RequestParam BigDecimal revenu) {
-        return budgetService.getRepartition(revenu);
+    @GetMapping("/{mois}")
+    public ResponseEntity<BudgetMensuel> getBudgetMensuel(@PathVariable YearMonth mois) {
+        return ResponseEntity.ok(budgetService.getBudgetMensuel(mois));
     }
 }
