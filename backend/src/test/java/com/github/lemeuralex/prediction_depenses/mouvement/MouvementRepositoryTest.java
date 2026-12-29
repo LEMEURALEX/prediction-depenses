@@ -148,7 +148,7 @@ class MouvementRepositoryTest {
         }
 
         @Test
-        void date_fin_la_veille_de_date_mouvement() {
+        void date_fin_veille_de_date_mouvement() {
             Mouvement mouvement = creerMouvementAvecDateFin(Recurrence.FIXE, LocalDate.of(2026, 1, 14));
 
             assertThatThrownBy(() -> mouvementRepository.saveAndFlush(mouvement))

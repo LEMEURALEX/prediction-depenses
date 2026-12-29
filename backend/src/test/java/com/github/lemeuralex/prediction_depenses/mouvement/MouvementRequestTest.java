@@ -132,13 +132,13 @@ class MouvementRequestTest {
         }
 
         @Test
-        void date_fin_la_veille_de_date_mouvement() {
+        void date_fin_veille_de_date_mouvement() {
             assertThat(champsEnErreur(avecDateFin(Recurrence.FIXE, DATE, LocalDate.of(2026, 12, 4))))
                     .containsExactly("dateFin");
         }
 
         @Test
-        void ponctuel_avec_date_fin_la_veille_de_date_mouvement() {
+        void ponctuel_avec_date_fin_veille_de_date_mouvement() {
             // Une erreur par règle non respectée
             assertThat(champsEnErreur(avecDateFin(Recurrence.PONCTUEL, DATE, LocalDate.of(2026, 12, 4))))
                     .containsExactly("dateFin", "dateFin");

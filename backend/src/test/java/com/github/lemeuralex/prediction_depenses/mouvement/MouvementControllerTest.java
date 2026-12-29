@@ -181,7 +181,7 @@ class MouvementControllerTest {
             }
 
             @Test
-            void date_fin_la_veille_de_date_mouvement() throws Exception {
+            void date_fin_veille_de_date_mouvement() throws Exception {
                 verifierRefus(post("/api/mouvements"), corpsAvecDateFin("FIXE", "2026-12-04"), "dateFin");
             }
 
@@ -375,7 +375,7 @@ class MouvementControllerTest {
             }
 
             @Test
-            void date_fin_la_veille_de_date_mouvement() throws Exception {
+            void date_fin_veille_de_date_mouvement() throws Exception {
                 verifierRefus(put("/api/mouvements/1"), corpsAvecDateFin("FIXE", "2026-12-04"), "dateFin");
             }
 
