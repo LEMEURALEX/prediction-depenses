@@ -1,5 +1,6 @@
 package com.github.lemeuralex.prediction_depenses.mouvement;
 
+import java.time.YearMonth;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
@@ -33,6 +34,13 @@ public class MouvementService {
     @Transactional(readOnly = true)
     public List<MouvementResponse> getAllMouvements() {
         return mouvementRepository.findAll().stream()
+                .map(MouvementResponse::from)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<MouvementResponse> findMouvementsByMois(YearMonth mois) {
+        return mouvementRepository.findByPeriode(mois.atDay(1), mois.atEndOfMonth()).stream()
                 .map(MouvementResponse::from)
                 .toList();
     }

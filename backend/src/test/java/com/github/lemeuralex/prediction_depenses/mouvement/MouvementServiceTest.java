@@ -10,10 +10,13 @@ import static org.mockito.Mockito.verify;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 class MouvementServiceTest {
 
@@ -26,10 +29,39 @@ class MouvementServiceTest {
             Sens.DEPENSE, Recurrence.FIXE, Categorie.BESOIN, LocalDate.of(2026, 12, 5));
 
     @Nested
+    class Create {
+
+        @Nested
+        class Accepte {
+
+            @Test
+            void mouvement_valide() {
+                MouvementResponse response = service.createMouvement(new MouvementRequest("Loyer",
+                        new BigDecimal("650.00"), Sens.DEPENSE, Recurrence.FIXE, Categorie.BESOIN,
+                        LocalDate.of(2026, 12, 5)));
+
+                ArgumentCaptor<Mouvement> enregistre = ArgumentCaptor.forClass(Mouvement.class);
+                verify(repository).save(enregistre.capture());
+                assertThat(MouvementResponse.from(enregistre.getValue())).isEqualTo(MouvementResponse.from(mouvement));
+                assertThat(response).isEqualTo(MouvementResponse.from(mouvement));
+            }
+        }
+    }
+
+    @Nested
     class Read {
 
         @Nested
         class Accepte {
+
+            @Test
+            void mois_du_premier_au_dernier_jour() {
+                given(repository.findByPeriode(LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 31)))
+                        .willReturn(List.of(mouvement));
+
+                assertThat(service.findMouvementsByMois(YearMonth.of(2026, 12)))
+                        .containsExactly(MouvementResponse.from(mouvement));
+            }
 
             @Test
             void id_connu() {
