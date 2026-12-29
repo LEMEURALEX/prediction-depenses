@@ -36,6 +36,10 @@ Java 25, Spring Boot 4.2, Maven, PostgreSQL 18, Flyway, JUnit 5, AssertJ, Testco
 - La CI doit être verte avant toute demande de revue.
 - Ne pas ajouter de dépendance sans le signaler explicitement dans la PR.
 - Nommage des branches : `feature/nom-branche` pour les issue ajoutant une fonctionnalité, `bugfix/nom-branche` pour les issues corrigeant un bug ou une erreur, `chore/nom-branche` pour la mise à jour de la documentation, configuration ou monté de version.
-- Avant d'ouvrir une PR : faire relire par le sous-agent `relecteur`, en lui passant la
-  sortie de `git diff --name-only main`, traiter les points bloquants, et copier son rapport
-  dans la description de la PR.
+- Avant d'ouvrir une PR :
+  1. tout commiter : `git status --short` ne doit rien afficher (un fichier non commité échappe à la relecture) ;
+  2. faire relire par le sous-agent `relecteur`, en lui passant le numéro, le titre et la description de l'issue, ainsi que les sorties complètes de `git diff --name-status main...HEAD` et `git diff main...HEAD` ;
+  3. afficher le rapport complet (bloquant / à corriger / remarque) dans le chat ou le terminal, sans le résumer ;
+  4. corriger tous les points bloquants ; pour chaque point à corriger, le corriger ou justifier pourquoi il ne l'est pas ;
+  5. après toute correction, commiter, relancer la relecture et afficher le nouveau rapport ;
+  6. attendre l'accord de l'utilisateur, puis ouvrir la PR avec le dernier rapport et les justifications dans sa description.
