@@ -1,6 +1,7 @@
 package com.github.lemeuralex.prediction_depenses.mouvement;
 
 import java.net.URI;
+import java.time.YearMonth;
 import java.util.List;
 
 import org.springframework.http.ResponseEntity;
@@ -11,6 +12,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
@@ -42,8 +44,12 @@ public class MouvementController {
     }
 
     @GetMapping
-    public ResponseEntity<List<MouvementResponse>> getAllMouvements() {
-        return ResponseEntity.ok(mouvementService.getAllMouvements());
+    public ResponseEntity<List<MouvementResponse>> getMouvements(
+            @RequestParam(required = false) YearMonth mois) {
+        List<MouvementResponse> mouvements = mois == null
+                ? mouvementService.getAllMouvements()
+                : mouvementService.findMouvementsByMois(mois);
+        return ResponseEntity.ok(mouvements);
     }
 
     @PutMapping("/{id}")

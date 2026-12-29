@@ -7,6 +7,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.willThrow;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -20,9 +21,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.List;
 
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.MediaType;
@@ -180,10 +185,44 @@ class MouvementControllerTest {
                         .andExpect(jsonPath("$.categorie").value("BESOIN"))
                         .andExpect(jsonPath("$.dateMouvement").value("2026-12-05"));
             }
+
+            @Test
+            void mois_valide() throws Exception {
+                given(mouvementService.findMouvementsByMois(YearMonth.of(2026, 12))).willReturn(List.of(LOYER));
+
+                mockMvc.perform(get("/api/mouvements?mois=2026-12"))
+                        .andExpect(status().isOk())
+                        .andExpect(jsonPath("$.length()").value(1))
+                        .andExpect(jsonPath("$[0].id").value(1));
+
+                verify(mouvementService, never()).getAllMouvements();
+            }
+
+            @Test
+            void mois_non_precise() throws Exception {
+                given(mouvementService.getAllMouvements()).willReturn(List.of(LOYER));
+
+                mockMvc.perform(get("/api/mouvements"))
+                        .andExpect(status().isOk())
+                        .andExpect(jsonPath("$.length()").value(1))
+                        .andExpect(jsonPath("$[0].id").value(1));
+
+                verify(mouvementService, never()).findMouvementsByMois(any());
+            }
         }
 
         @Nested
         class Refuse {
+
+            @ParameterizedTest
+            @ValueSource(strings = { "2026-13", "abc" })
+            void mois_invalide(String mois) throws Exception {
+                mockMvc.perform(get("/api/mouvements").param("mois", mois))
+                        .andExpect(status().isBadRequest())
+                        .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
+
+                verifyNoInteractions(mouvementService);
+            }
 
             @Test
             void id_inconnu() throws Exception {
