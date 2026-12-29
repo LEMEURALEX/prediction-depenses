@@ -4,9 +4,20 @@ paths:
 ---
 
 # Tests (obligatoires pour toute modification)
-- Métier : test unitaire sans Spring.
-- Organiser les tests avec `@Nested` par comportement `Accepte`/`Refuse`, sur le modèle de `MouvementRepositoryTest`.
+
+## Structure et nommage
+- Classe qui teste plusieurs opérations : chemin `Classe › Opération › Accepte|Refuse › cas`. Opérations : `Create`, `Read`, `Update`, `Delete`.
+- Classe qui teste une seule chose : chemin `Classe › Accepte|Refuse › cas`.
+- Le nom de la méthode contient uniquement le cas, sans article : `mouvement_valide`, `id_inconnu`.
+- Exemple : `MouvementControllerTest › Create › Accepte › mouvement_valide`.
+
+## Contenu
 - Pour chaque contrainte, tester une valeur invalide non nulle, pas seulement `null`.
+- Tester les valeurs limites (ex. montant à 0, 255 / 256 caractères).
+- Dates fixes, jamais `LocalDate.now()`.
+
+## Types de tests
+- Métier : test unitaire sans Spring.
 - Controller : `@WebMvcTest` + `@MockitoBean`.
-- Repository : `@DataJpaTest` + `@Import(TestcontainersConfiguration.class)`.
-- Dates fixes dans les tests, jamais `LocalDate.now()`.
+- Repository (mapping entité ↔ table) : `@DataJpaTest` + `@Import(TestcontainersConfiguration.class)`, `saveAndFlush` + `clear()` dans la transaction du test.
+- Comportement transactionnel d'un service : `@Transactional(propagation = NOT_SUPPORTED)` sur le test, nettoyage en `@AfterEach`, et preuve que le test échoue sans le `@Transactional` du service.

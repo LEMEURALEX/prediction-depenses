@@ -23,6 +23,7 @@ Java 25, Spring Boot 4.2, Maven, PostgreSQL 18, Flyway, JUnit 5, AssertJ, Testco
 - Injection par constructeur, champs `private final`.
 - Argent : `BigDecimal`, arrondi `HALF_EVEN`, jamais `double`.
 - Enums JPA : `@Enumerated(EnumType.STRING)`.
+- Nommage : verbes en anglais, vocabulaire métier en français (`createMouvement`, `updateMouvement`, `Mouvement.update(...)`). Les noms de tests sont des cas en français, sans article.
 
 ## Base de données
 - Schéma géré uniquement par Flyway (`ddl-auto=validate`).
