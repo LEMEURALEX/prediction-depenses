@@ -38,17 +38,17 @@ class MouvementRequestTest {
     class Accepte {
 
         @Test
-        void une_depense_avec_categorie() {
+        void depense_avec_categorie() {
             assertThat(champsEnErreur(depense("Loyer", MONTANT))).isEmpty();
         }
 
         @Test
-        void une_entree_sans_categorie() {
+        void entree_sans_categorie() {
             assertThat(champsEnErreur(mouvement(Sens.ENTREE, null))).isEmpty();
         }
 
         @Test
-        void un_libelle_de_255_caracteres() {
+        void libelle_de_255_caracteres() {
             assertThat(champsEnErreur(depense("a".repeat(255), MONTANT))).isEmpty();
         }
     }
@@ -57,60 +57,60 @@ class MouvementRequestTest {
     class Refuse {
 
         @Test
-        void un_libelle_absent() {
+        void libelle_absent() {
             assertThat(champsEnErreur(depense(null, MONTANT))).containsExactly("libelle");
         }
 
         @Test
-        void un_libelle_compose_uniquement_d_espaces() {
+        void libelle_compose_uniquement_d_espaces() {
             assertThat(champsEnErreur(depense("   ", MONTANT))).containsExactly("libelle");
         }
 
         @Test
-        void un_libelle_de_plus_de_255_caracteres() {
+        void libelle_de_plus_de_255_caracteres() {
             assertThat(champsEnErreur(depense("a".repeat(256), MONTANT))).containsExactly("libelle");
         }
 
         @Test
-        void un_montant_absent() {
+        void montant_absent() {
             assertThat(champsEnErreur(depense("Loyer", null))).containsExactly("montant");
         }
 
         @Test
-        void un_montant_a_zero() {
+        void montant_a_zero() {
             assertThat(champsEnErreur(depense("Loyer", BigDecimal.ZERO))).containsExactly("montant");
         }
 
         @Test
-        void un_montant_a_trois_decimales() {
+        void montant_a_trois_decimales() {
             assertThat(champsEnErreur(depense("Loyer", new BigDecimal("650.001")))).containsExactly("montant");
         }
 
         @Test
-        void un_sens_absent_avec_une_seule_erreur() {
+        void sens_absent_sans_erreur_sur_categorie() {
             assertThat(champsEnErreur(mouvement(null, Categorie.BESOIN))).containsExactly("sens");
         }
 
         @Test
-        void une_recurrence_absente() {
+        void recurrence_absente() {
             assertThat(champsEnErreur(new MouvementRequest(
                     "Loyer", MONTANT, Sens.DEPENSE, null, Categorie.BESOIN, DATE))).containsExactly("recurrence");
         }
 
         @Test
-        void une_date_absente() {
+        void date_absente() {
             assertThat(champsEnErreur(new MouvementRequest(
                     "Loyer", MONTANT, Sens.DEPENSE, Recurrence.FIXE, Categorie.BESOIN, null)))
                     .containsExactly("dateMouvement");
         }
 
         @Test
-        void une_depense_sans_categorie() {
+        void depense_sans_categorie() {
             assertThat(champsEnErreur(mouvement(Sens.DEPENSE, null))).containsExactly("categorie");
         }
 
         @Test
-        void une_entree_avec_categorie() {
+        void entree_avec_categorie() {
             assertThat(champsEnErreur(mouvement(Sens.ENTREE, Categorie.BESOIN)))
                     .containsExactly("categorie");
         }
