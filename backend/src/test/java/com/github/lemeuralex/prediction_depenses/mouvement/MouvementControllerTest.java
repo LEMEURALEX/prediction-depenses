@@ -45,6 +45,9 @@ class MouvementControllerTest {
             }
             """;
 
+    private static final MouvementResponse LOYER = new MouvementResponse(1L, "Loyer", new BigDecimal("650.00"),
+            Sens.DEPENSE, Recurrence.FIXE, Categorie.BESOIN, LocalDate.of(2026, 12, 5));
+
     @Autowired
     private MockMvc mockMvc;
 
@@ -159,6 +162,25 @@ class MouvementControllerTest {
 
     @Nested
     class Read {
+
+        @Nested
+        class Accepte {
+
+            @Test
+            void id_connu() throws Exception {
+                given(mouvementService.findMouvementById(1L)).willReturn(LOYER);
+
+                mockMvc.perform(get("/api/mouvements/1"))
+                        .andExpect(status().isOk())
+                        .andExpect(jsonPath("$.id").value(1))
+                        .andExpect(jsonPath("$.libelle").value("Loyer"))
+                        .andExpect(jsonPath("$.montant").value(650.00))
+                        .andExpect(jsonPath("$.sens").value("DEPENSE"))
+                        .andExpect(jsonPath("$.recurrence").value("FIXE"))
+                        .andExpect(jsonPath("$.categorie").value("BESOIN"))
+                        .andExpect(jsonPath("$.dateMouvement").value("2026-12-05"));
+            }
+        }
 
         @Nested
         class Refuse {
@@ -278,6 +300,19 @@ class MouvementControllerTest {
 
     @Nested
     class Delete {
+
+        @Nested
+        class Accepte {
+
+            @Test
+            void id_connu() throws Exception {
+                mockMvc.perform(delete("/api/mouvements/1"))
+                        .andExpect(status().isNoContent())
+                        .andExpect(content().string(""));
+
+                verify(mouvementService).deleteMouvement(1L);
+            }
+        }
 
         @Nested
         class Refuse {

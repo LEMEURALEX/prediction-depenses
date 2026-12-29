@@ -14,6 +14,7 @@ import java.util.Optional;
 
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 class MouvementServiceTest {
 
@@ -24,6 +25,26 @@ class MouvementServiceTest {
     private final MouvementService service = new MouvementService(repository);
     private final Mouvement mouvement = new Mouvement("Loyer", new BigDecimal("650.00"),
             Sens.DEPENSE, Recurrence.FIXE, Categorie.BESOIN, LocalDate.of(2026, 12, 5));
+
+    @Nested
+    class Create {
+
+        @Nested
+        class Accepte {
+
+            @Test
+            void mouvement_valide() {
+                MouvementResponse response = service.createMouvement(new MouvementRequest("Loyer",
+                        new BigDecimal("650.00"), Sens.DEPENSE, Recurrence.FIXE, Categorie.BESOIN,
+                        LocalDate.of(2026, 12, 5)));
+
+                ArgumentCaptor<Mouvement> enregistre = ArgumentCaptor.forClass(Mouvement.class);
+                verify(repository).save(enregistre.capture());
+                assertThat(MouvementResponse.from(enregistre.getValue())).isEqualTo(MouvementResponse.from(mouvement));
+                assertThat(response).isEqualTo(MouvementResponse.from(mouvement));
+            }
+        }
+    }
 
     @Nested
     class Read {
