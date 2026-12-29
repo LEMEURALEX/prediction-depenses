@@ -3,7 +3,7 @@ package com.github.lemeuralex.prediction_depenses.mouvement;
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
 
-public class DateFinApresDebutValidator implements ConstraintValidator<DateFinApresDebut, MouvementRequest> {
+public class DateFinNonAnterieureValidator implements ConstraintValidator<DateFinNonAnterieure, MouvementRequest> {
 
     @Override
     public boolean isValid(MouvementRequest request, ConstraintValidatorContext context) {

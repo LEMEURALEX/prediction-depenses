@@ -153,7 +153,7 @@ class MouvementRepositoryTest {
 
             assertThatThrownBy(() -> mouvementRepository.saveAndFlush(mouvement))
                     .isInstanceOf(DataIntegrityViolationException.class)
-                    .hasMessageContaining("check_date_fin_apres_debut");
+                    .hasMessageContaining("check_date_fin_non_anterieure");
         }
     }
 

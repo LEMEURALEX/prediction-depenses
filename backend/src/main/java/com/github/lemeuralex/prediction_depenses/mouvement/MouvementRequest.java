@@ -11,7 +11,7 @@ import jakarta.validation.constraints.Size;
 
 @CategorieCoherente
 @DateFinReserveeAuFixe
-@DateFinApresDebut
+@DateFinNonAnterieure
 public record MouvementRequest(
         @NotBlank @Size(max = 255) String libelle,
         @NotNull @Positive @Digits(integer = 10, fraction = 2) BigDecimal montant,

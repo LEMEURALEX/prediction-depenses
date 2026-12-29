@@ -13,8 +13,8 @@ import jakarta.validation.Payload;
 @Documented
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
-@Constraint(validatedBy = DateFinApresDebutValidator.class)
-public @interface DateFinApresDebut {
+@Constraint(validatedBy = DateFinNonAnterieureValidator.class)
+public @interface DateFinNonAnterieure {
 
     String message() default "la date de fin ne doit pas être antérieure à la date du mouvement";
 
