@@ -45,6 +45,24 @@ public class MouvementService {
     }
 
     @Transactional
+    public MouvementResponse updateMouvement(Long id, MouvementRequest request) {
+        Mouvement mouvement = mouvementRepository.findById(id)
+                .orElseThrow(() -> new MouvementIntrouvableException(id));
+
+        // Pas de save() : Hibernate enregistre les changements à la fin de la transaction
+        mouvement.update(
+                request.libelle(),
+                request.montant(),
+                request.sens(),
+                request.recurrence(),
+                request.categorie(),
+                request.dateMouvement()
+        );
+
+        return MouvementResponse.from(mouvement);
+    }
+
+    @Transactional
     public void deleteMouvement(Long id) {
         // deleteById ignore silencieusement un id inconnu
         Mouvement mouvement = mouvementRepository.findById(id)

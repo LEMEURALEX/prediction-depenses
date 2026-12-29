@@ -41,4 +41,15 @@ public class Mouvement {
         this.dateMouvement = dateMouvement;
     }
 
+    /** Remplace tous les champs, sauf l'id. */
+    public void update(String libelle, BigDecimal montant, Sens sens,
+                       Recurrence recurrence, Categorie categorie, LocalDate dateMouvement) {
+        this.libelle = libelle;
+        this.montant = montant;
+        this.sens = sens;
+        this.recurrence = recurrence;
+        this.categorie = categorie;
+        this.dateMouvement = dateMouvement;
+    }
+
 }
