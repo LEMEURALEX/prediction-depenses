@@ -53,6 +53,14 @@ class MouvementControllerTest {
     private static final MouvementResponse LOYER = new MouvementResponse(1L, "Loyer", new BigDecimal("650.00"),
             Sens.DEPENSE, Recurrence.FIXE, Categorie.BESOIN, LocalDate.of(2026, 12, 5), null);
 
+    private static final MouvementRequest REQUETE_AVEC_DATE_FIN = new MouvementRequest("Loyer",
+            new BigDecimal("650.00"), Sens.DEPENSE, Recurrence.FIXE, Categorie.BESOIN, LocalDate.of(2026, 12, 5),
+            LocalDate.of(2027, 6, 30));
+
+    private static final MouvementResponse REPONSE_AVEC_DATE_FIN = new MouvementResponse(1L, "Loyer",
+            new BigDecimal("650.00"), Sens.DEPENSE, Recurrence.FIXE, Categorie.BESOIN, LocalDate.of(2026, 12, 5),
+            LocalDate.of(2027, 6, 30));
+
     @Autowired
     private MockMvc mockMvc;
 
@@ -110,6 +118,17 @@ class MouvementControllerTest {
 
                 verify(mouvementService).createMouvement(mouvementRequest);
             }
+
+            @Test
+            void fixe_avec_date_fin() throws Exception {
+                given(mouvementService.createMouvement(REQUETE_AVEC_DATE_FIN)).willReturn(REPONSE_AVEC_DATE_FIN);
+
+                mockMvc.perform(post("/api/mouvements")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(corpsAvecDateFin("FIXE", "2027-06-30")))
+                        .andExpect(status().isCreated())
+                        .andExpect(jsonPath("$.dateFin").value("2027-06-30"));
+            }
         }
 
         @Nested
@@ -154,6 +173,16 @@ class MouvementControllerTest {
                                   "dateMouvement": "2026-12-05"
                                 }
                                 """, "categorie");
+            }
+
+            @Test
+            void ponctuel_avec_date_fin() throws Exception {
+                verifierRefus(post("/api/mouvements"), corpsAvecDateFin("PONCTUEL", "2027-06-30"), "dateFin");
+            }
+
+            @Test
+            void date_fin_la_veille_de_date_mouvement() throws Exception {
+                verifierRefus(post("/api/mouvements"), corpsAvecDateFin("FIXE", "2026-12-04"), "dateFin");
             }
 
             @Test
@@ -296,6 +325,17 @@ class MouvementControllerTest {
 
                 verify(mouvementService).updateMouvement(1L, mouvementRequest);
             }
+
+            @Test
+            void fixe_avec_date_fin() throws Exception {
+                given(mouvementService.updateMouvement(1L, REQUETE_AVEC_DATE_FIN)).willReturn(REPONSE_AVEC_DATE_FIN);
+
+                mockMvc.perform(put("/api/mouvements/1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(corpsAvecDateFin("FIXE", "2027-06-30")))
+                        .andExpect(status().isOk())
+                        .andExpect(jsonPath("$.dateFin").value("2027-06-30"));
+            }
         }
 
         @Nested
@@ -327,6 +367,16 @@ class MouvementControllerTest {
                                   "dateMouvement": "2026-12-05"
                                 }
                                 """, "categorie");
+            }
+
+            @Test
+            void ponctuel_avec_date_fin() throws Exception {
+                verifierRefus(put("/api/mouvements/1"), corpsAvecDateFin("PONCTUEL", "2027-06-30"), "dateFin");
+            }
+
+            @Test
+            void date_fin_la_veille_de_date_mouvement() throws Exception {
+                verifierRefus(put("/api/mouvements/1"), corpsAvecDateFin("FIXE", "2026-12-04"), "dateFin");
             }
 
             @Test
@@ -367,6 +417,20 @@ class MouvementControllerTest {
                 verifierIntrouvable(mockMvc.perform(delete("/api/mouvements/42")));
             }
         }
+    }
+
+    private static String corpsAvecDateFin(String recurrence, String dateFin) {
+        return """
+                {
+                  "libelle": "Loyer",
+                  "montant": 650.00,
+                  "sens": "DEPENSE",
+                  "recurrence": "%s",
+                  "categorie": "BESOIN",
+                  "dateMouvement": "2026-12-05",
+                  "dateFin": "%s"
+                }
+                """.formatted(recurrence, dateFin);
     }
 
     private void verifierIntrouvable

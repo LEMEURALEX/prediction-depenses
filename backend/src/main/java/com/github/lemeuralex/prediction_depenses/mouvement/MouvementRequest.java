@@ -10,6 +10,8 @@ import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 
 @CategorieCoherente
+@DateFinReserveeAuFixe
+@DateFinApresDebut
 public record MouvementRequest(
         @NotBlank @Size(max = 255) String libelle,
         @NotNull @Positive @Digits(integer = 10, fraction = 2) BigDecimal montant,
