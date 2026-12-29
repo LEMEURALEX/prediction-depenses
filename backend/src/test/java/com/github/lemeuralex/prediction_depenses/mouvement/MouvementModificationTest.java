@@ -1,0 +1,54 @@
+package com.github.lemeuralex.prediction_depenses.mouvement;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.github.lemeuralex.prediction_depenses.TestcontainersConfiguration;
+
+/**
+ * Sans transaction de test : le service ouvre et valide la sienne, comme en production.
+ * Sinon, le test passerait même si {@code @Transactional} manquait sur le service.
+ */
+@DataJpaTest
+@Import({ TestcontainersConfiguration.class, MouvementService.class })
+@Transactional(propagation = Propagation.NOT_SUPPORTED)
+class MouvementModificationTest {
+
+    @Autowired
+    private MouvementRepository mouvementRepository;
+
+    @Autowired
+    private MouvementService mouvementService;
+
+    @AfterEach
+    void nettoyer() {
+        // Pas de rollback automatique sans transaction de test
+        mouvementRepository.deleteAll();
+    }
+
+    @Test
+    void enregistre_tous_les_champs_modifies() {
+        // Given
+        Long id = mouvementRepository.save(new Mouvement("Loyer", new BigDecimal("650.00"), Sens.DEPENSE,
+                Recurrence.FIXE, Categorie.BESOIN, LocalDate.of(2026, 12, 5))).getId();
+
+        // When
+        mouvementService.updateMouvement(id, new MouvementRequest("Prime", new BigDecimal("300.00"), Sens.ENTREE,
+                Recurrence.PONCTUEL, null, LocalDate.of(2026, 12, 20)));
+
+        // Then : hors transaction, findById relit la base et non le cache d'Hibernate
+        Mouvement relu = mouvementRepository.findById(id).orElseThrow();
+        assertThat(MouvementResponse.from(relu)).isEqualTo(new MouvementResponse(id, "Prime",
+                new BigDecimal("300.00"), Sens.ENTREE, Recurrence.PONCTUEL, null, LocalDate.of(2026, 12, 20)));
+    }
+}

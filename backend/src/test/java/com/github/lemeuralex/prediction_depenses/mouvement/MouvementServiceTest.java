@@ -17,6 +17,9 @@ import org.junit.jupiter.api.Test;
 
 class MouvementServiceTest {
 
+    private static final MouvementRequest MODIFICATION = new MouvementRequest("Prime", new BigDecimal("300.00"),
+            Sens.ENTREE, Recurrence.PONCTUEL, null, LocalDate.of(2026, 12, 20));
+
     private final MouvementRepository repository = mock(MouvementRepository.class);
     private final MouvementService service = new MouvementService(repository);
 
@@ -41,6 +44,18 @@ class MouvementServiceTest {
 
             verify(repository).delete(mouvement);
         }
+
+        @Test
+        void la_modification_d_un_id_connu_sans_appel_a_save() {
+            given(repository.findById(1L)).willReturn(Optional.of(mouvement));
+
+            MouvementResponse response = service.updateMouvement(1L, MODIFICATION);
+
+            assertThat(response).isEqualTo(new MouvementResponse(null, "Prime", new BigDecimal("300.00"),
+                    Sens.ENTREE, Recurrence.PONCTUEL, null, LocalDate.of(2026, 12, 20)));
+            assertThat(MouvementResponse.from(mouvement)).isEqualTo(response);
+            verify(repository, never()).save(any());
+        }
     }
 
     @Nested
@@ -61,6 +76,14 @@ class MouvementServiceTest {
             assertThatThrownBy(() -> service.deleteMouvement(42L))
                     .isInstanceOf(MouvementIntrouvableException.class);
             verify(repository, never()).delete(any());
+        }
+
+        @Test
+        void la_modification_d_un_id_inconnu() {
+            given(repository.findById(42L)).willReturn(Optional.empty());
+
+            assertThatThrownBy(() -> service.updateMouvement(42L, MODIFICATION))
+                    .isInstanceOf(MouvementIntrouvableException.class);
         }
     }
 }
