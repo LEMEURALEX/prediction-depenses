@@ -6,6 +6,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
@@ -36,19 +37,23 @@ class MouvementModificationTest {
         mouvementRepository.deleteAll();
     }
 
-    @Test
-    void enregistre_tous_les_champs_modifies() {
-        // Given
-        Long id = mouvementRepository.save(new Mouvement("Loyer", new BigDecimal("650.00"), Sens.DEPENSE,
-                Recurrence.FIXE, Categorie.BESOIN, LocalDate.of(2026, 12, 5))).getId();
+    @Nested
+    class Accepte {
 
-        // When
-        mouvementService.updateMouvement(id, new MouvementRequest("Prime", new BigDecimal("300.00"), Sens.ENTREE,
-                Recurrence.PONCTUEL, null, LocalDate.of(2026, 12, 20)));
+        @Test
+        void depense_changee_en_entree() {
+            // Given
+            Long id = mouvementRepository.save(new Mouvement("Loyer", new BigDecimal("650.00"), Sens.DEPENSE,
+                    Recurrence.FIXE, Categorie.BESOIN, LocalDate.of(2026, 12, 5))).getId();
 
-        // Then : hors transaction, findById relit la base et non le cache d'Hibernate
-        Mouvement relu = mouvementRepository.findById(id).orElseThrow();
-        assertThat(MouvementResponse.from(relu)).isEqualTo(new MouvementResponse(id, "Prime",
-                new BigDecimal("300.00"), Sens.ENTREE, Recurrence.PONCTUEL, null, LocalDate.of(2026, 12, 20)));
+            // When
+            mouvementService.updateMouvement(id, new MouvementRequest("Prime", new BigDecimal("300.00"), Sens.ENTREE,
+                    Recurrence.PONCTUEL, null, LocalDate.of(2026, 12, 20)));
+
+            // Then : hors transaction, findById relit la base et non le cache d'Hibernate
+            Mouvement relu = mouvementRepository.findById(id).orElseThrow();
+            assertThat(MouvementResponse.from(relu)).isEqualTo(new MouvementResponse(id, "Prime",
+                    new BigDecimal("300.00"), Sens.ENTREE, Recurrence.PONCTUEL, null, LocalDate.of(2026, 12, 20)));
+        }
     }
 }

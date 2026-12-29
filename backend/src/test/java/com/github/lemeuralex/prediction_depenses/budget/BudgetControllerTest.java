@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.math.BigDecimal;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -25,26 +26,34 @@ class BudgetControllerTest {
     @MockitoBean
     private BudgetService budgetService;
 
-    @Test
-    void renvoie_repartition_json() throws Exception {
-        given(budgetService.getRepartition(new BigDecimal("2000")))
-                .willReturn(new Repartition(
-                        new BigDecimal("1000.00"),
-                        new BigDecimal("600.00"),
-                        new BigDecimal("400.00")));
+    @Nested
+    class Accepte {
 
-        mockMvc.perform(get("/api/budget/repartition?revenu=2000"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.besoin").value(1000.00))
-                .andExpect(jsonPath("$.envie").value(600.00))
-                .andExpect(jsonPath("$.epargne").value(400.00));
+        @Test
+        void revenu_valide() throws Exception {
+            given(budgetService.getRepartition(new BigDecimal("2000")))
+                    .willReturn(new Repartition(
+                            new BigDecimal("1000.00"),
+                            new BigDecimal("600.00"),
+                            new BigDecimal("400.00")));
+
+            mockMvc.perform(get("/api/budget/repartition?revenu=2000"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.besoin").value(1000.00))
+                    .andExpect(jsonPath("$.envie").value(600.00))
+                    .andExpect(jsonPath("$.epargne").value(400.00));
+        }
     }
 
-    @Test
-    void erreur_400_repartition_not_number() throws Exception {
-        mockMvc.perform(get("/api/budget/repartition?revenu=abc"))
-                .andExpect(status().isBadRequest());
+    @Nested
+    class Refuse {
 
-        verify(budgetService, never()).getRepartition(any());
+        @Test
+        void revenu_non_numerique() throws Exception {
+            mockMvc.perform(get("/api/budget/repartition?revenu=abc"))
+                    .andExpect(status().isBadRequest());
+
+            verify(budgetService, never()).getRepartition(any());
+        }
     }
 }

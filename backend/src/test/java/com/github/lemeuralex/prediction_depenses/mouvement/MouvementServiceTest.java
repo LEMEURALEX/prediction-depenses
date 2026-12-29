@@ -22,68 +22,95 @@ class MouvementServiceTest {
 
     private final MouvementRepository repository = mock(MouvementRepository.class);
     private final MouvementService service = new MouvementService(repository);
+    private final Mouvement mouvement = new Mouvement("Loyer", new BigDecimal("650.00"),
+            Sens.DEPENSE, Recurrence.FIXE, Categorie.BESOIN, LocalDate.of(2026, 12, 5));
 
     @Nested
-    class Accepte {
+    class Read {
 
-        private final Mouvement mouvement = new Mouvement("Loyer", new BigDecimal("650.00"),
-                Sens.DEPENSE, Recurrence.FIXE, Categorie.BESOIN, LocalDate.of(2026, 12, 5));
+        @Nested
+        class Accepte {
 
-        @Test
-        void la_lecture_d_un_id_connu() {
-            given(repository.findById(1L)).willReturn(Optional.of(mouvement));
+            @Test
+            void id_connu() {
+                given(repository.findById(1L)).willReturn(Optional.of(mouvement));
 
-            assertThat(service.findMouvementById(1L)).isEqualTo(MouvementResponse.from(mouvement));
+                assertThat(service.findMouvementById(1L)).isEqualTo(MouvementResponse.from(mouvement));
+            }
         }
 
-        @Test
-        void la_suppression_d_un_id_connu() {
-            given(repository.findById(1L)).willReturn(Optional.of(mouvement));
+        @Nested
+        class Refuse {
 
-            service.deleteMouvement(1L);
+            @Test
+            void id_inconnu() {
+                given(repository.findById(42L)).willReturn(Optional.empty());
 
-            verify(repository).delete(mouvement);
-        }
-
-        @Test
-        void la_modification_d_un_id_connu_sans_appel_a_save() {
-            given(repository.findById(1L)).willReturn(Optional.of(mouvement));
-
-            MouvementResponse response = service.updateMouvement(1L, MODIFICATION);
-
-            assertThat(response).isEqualTo(new MouvementResponse(null, "Prime", new BigDecimal("300.00"),
-                    Sens.ENTREE, Recurrence.PONCTUEL, null, LocalDate.of(2026, 12, 20)));
-            assertThat(MouvementResponse.from(mouvement)).isEqualTo(response);
-            verify(repository, never()).save(any());
+                assertThatThrownBy(() -> service.findMouvementById(42L))
+                        .isInstanceOf(MouvementIntrouvableException.class);
+            }
         }
     }
 
     @Nested
-    class Refuse {
+    class Update {
 
-        @Test
-        void la_lecture_d_un_id_inconnu() {
-            given(repository.findById(42L)).willReturn(Optional.empty());
+        @Nested
+        class Accepte {
 
-            assertThatThrownBy(() -> service.findMouvementById(42L))
-                    .isInstanceOf(MouvementIntrouvableException.class);
+            @Test
+            void id_connu_sans_appel_a_save() {
+                given(repository.findById(1L)).willReturn(Optional.of(mouvement));
+
+                MouvementResponse response = service.updateMouvement(1L, MODIFICATION);
+
+                assertThat(response).isEqualTo(new MouvementResponse(null, "Prime", new BigDecimal("300.00"),
+                        Sens.ENTREE, Recurrence.PONCTUEL, null, LocalDate.of(2026, 12, 20)));
+                assertThat(MouvementResponse.from(mouvement)).isEqualTo(response);
+                verify(repository, never()).save(any());
+            }
         }
 
-        @Test
-        void la_suppression_d_un_id_inconnu() {
-            given(repository.findById(42L)).willReturn(Optional.empty());
+        @Nested
+        class Refuse {
 
-            assertThatThrownBy(() -> service.deleteMouvement(42L))
-                    .isInstanceOf(MouvementIntrouvableException.class);
-            verify(repository, never()).delete(any());
+            @Test
+            void id_inconnu() {
+                given(repository.findById(42L)).willReturn(Optional.empty());
+
+                assertThatThrownBy(() -> service.updateMouvement(42L, MODIFICATION))
+                        .isInstanceOf(MouvementIntrouvableException.class);
+            }
+        }
+    }
+
+    @Nested
+    class Delete {
+
+        @Nested
+        class Accepte {
+
+            @Test
+            void id_connu() {
+                given(repository.findById(1L)).willReturn(Optional.of(mouvement));
+
+                service.deleteMouvement(1L);
+
+                verify(repository).delete(mouvement);
+            }
         }
 
-        @Test
-        void la_modification_d_un_id_inconnu() {
-            given(repository.findById(42L)).willReturn(Optional.empty());
+        @Nested
+        class Refuse {
 
-            assertThatThrownBy(() -> service.updateMouvement(42L, MODIFICATION))
-                    .isInstanceOf(MouvementIntrouvableException.class);
+            @Test
+            void id_inconnu() {
+                given(repository.findById(42L)).willReturn(Optional.empty());
+
+                assertThatThrownBy(() -> service.deleteMouvement(42L))
+                        .isInstanceOf(MouvementIntrouvableException.class);
+                verify(repository, never()).delete(any());
+            }
         }
     }
 }
