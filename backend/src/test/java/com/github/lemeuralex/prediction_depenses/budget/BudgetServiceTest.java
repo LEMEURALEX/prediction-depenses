@@ -31,7 +31,7 @@ class BudgetServiceTest {
             YearMonth mois = YearMonth.of(2026, 12);
             given(mouvementService.findMouvementsByMois(mois)).willReturn(List.of(
                     new MouvementResponse(1L, "Salaire", new BigDecimal("2000.00"), Sens.ENTREE, Recurrence.FIXE,
-                            null, LocalDate.of(2026, 1, 1))));
+                            null, LocalDate.of(2026, 1, 1), null)));
 
             BudgetMensuel budget = service.getBudgetMensuel(mois);
 

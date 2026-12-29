@@ -21,12 +21,15 @@ import org.mockito.ArgumentCaptor;
 class MouvementServiceTest {
 
     private static final MouvementRequest MODIFICATION = new MouvementRequest("Prime", new BigDecimal("300.00"),
-            Sens.ENTREE, Recurrence.PONCTUEL, null, LocalDate.of(2026, 12, 20));
+            Sens.ENTREE, Recurrence.PONCTUEL, null, LocalDate.of(2026, 12, 20), null);
+    private static final LocalDate DATE_FIN = LocalDate.of(2027, 6, 30);
+    private static final MouvementRequest AVEC_DATE_FIN = new MouvementRequest("Loyer", new BigDecimal("650.00"),
+            Sens.DEPENSE, Recurrence.FIXE, Categorie.BESOIN, LocalDate.of(2026, 12, 5), DATE_FIN);
 
     private final MouvementRepository repository = mock(MouvementRepository.class);
     private final MouvementService service = new MouvementService(repository);
     private final Mouvement mouvement = new Mouvement("Loyer", new BigDecimal("650.00"),
-            Sens.DEPENSE, Recurrence.FIXE, Categorie.BESOIN, LocalDate.of(2026, 12, 5));
+            Sens.DEPENSE, Recurrence.FIXE, Categorie.BESOIN, LocalDate.of(2026, 12, 5), null);
 
     @Nested
     class Create {
@@ -38,12 +41,22 @@ class MouvementServiceTest {
             void mouvement_valide() {
                 MouvementResponse response = service.createMouvement(new MouvementRequest("Loyer",
                         new BigDecimal("650.00"), Sens.DEPENSE, Recurrence.FIXE, Categorie.BESOIN,
-                        LocalDate.of(2026, 12, 5)));
+                        LocalDate.of(2026, 12, 5), null));
 
                 ArgumentCaptor<Mouvement> enregistre = ArgumentCaptor.forClass(Mouvement.class);
                 verify(repository).save(enregistre.capture());
                 assertThat(MouvementResponse.from(enregistre.getValue())).isEqualTo(MouvementResponse.from(mouvement));
                 assertThat(response).isEqualTo(MouvementResponse.from(mouvement));
+            }
+
+            @Test
+            void fixe_avec_date_fin() {
+                MouvementResponse response = service.createMouvement(AVEC_DATE_FIN);
+
+                ArgumentCaptor<Mouvement> enregistre = ArgumentCaptor.forClass(Mouvement.class);
+                verify(repository).save(enregistre.capture());
+                assertThat(enregistre.getValue().getDateFin()).isEqualTo(DATE_FIN);
+                assertThat(response.dateFin()).isEqualTo(DATE_FIN);
             }
         }
     }
@@ -97,9 +110,19 @@ class MouvementServiceTest {
                 MouvementResponse response = service.updateMouvement(1L, MODIFICATION);
 
                 assertThat(response).isEqualTo(new MouvementResponse(null, "Prime", new BigDecimal("300.00"),
-                        Sens.ENTREE, Recurrence.PONCTUEL, null, LocalDate.of(2026, 12, 20)));
+                        Sens.ENTREE, Recurrence.PONCTUEL, null, LocalDate.of(2026, 12, 20), null));
                 assertThat(MouvementResponse.from(mouvement)).isEqualTo(response);
                 verify(repository, never()).save(any());
+            }
+
+            @Test
+            void fixe_avec_date_fin() {
+                given(repository.findById(1L)).willReturn(Optional.of(mouvement));
+
+                MouvementResponse response = service.updateMouvement(1L, AVEC_DATE_FIN);
+
+                assertThat(mouvement.getDateFin()).isEqualTo(DATE_FIN);
+                assertThat(response.dateFin()).isEqualTo(DATE_FIN);
             }
         }
 

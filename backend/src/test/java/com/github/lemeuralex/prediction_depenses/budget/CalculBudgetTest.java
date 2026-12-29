@@ -146,7 +146,7 @@ class CalculBudgetTest {
 
     private static MouvementResponse mouvement(String montant, Sens sens, Categorie categorie) {
         return new MouvementResponse(1L, "libellé", new BigDecimal(montant), sens, Recurrence.PONCTUEL, categorie,
-                LocalDate.of(2026, 12, 15));
+                LocalDate.of(2026, 12, 15), null);
     }
 
     private static Repartition repartition(String besoin, String envie, String epargne) {

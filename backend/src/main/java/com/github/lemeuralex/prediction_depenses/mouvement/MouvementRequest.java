@@ -10,11 +10,14 @@ import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 
 @CategorieCoherente
+@DateFinReserveeAuFixe
+@DateFinNonAnterieure
 public record MouvementRequest(
         @NotBlank @Size(max = 255) String libelle,
         @NotNull @Positive @Digits(integer = 10, fraction = 2) BigDecimal montant,
         @NotNull Sens sens,
         @NotNull Recurrence recurrence,
         Categorie categorie,
-        @NotNull LocalDate dateMouvement) {
+        @NotNull LocalDate dateMouvement,
+        LocalDate dateFin) {
 }

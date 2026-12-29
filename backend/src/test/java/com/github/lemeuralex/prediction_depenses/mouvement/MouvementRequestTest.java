@@ -51,6 +51,16 @@ class MouvementRequestTest {
         void libelle_de_255_caracteres() {
             assertThat(champsEnErreur(depense("a".repeat(255), MONTANT))).isEmpty();
         }
+
+        @Test
+        void fixe_avec_date_fin() {
+            assertThat(champsEnErreur(avecDateFin(Recurrence.FIXE, DATE, LocalDate.of(2027, 6, 30)))).isEmpty();
+        }
+
+        @Test
+        void date_fin_egale_a_date_mouvement() {
+            assertThat(champsEnErreur(avecDateFin(Recurrence.FIXE, DATE, DATE))).isEmpty();
+        }
     }
 
     @Nested
@@ -94,13 +104,13 @@ class MouvementRequestTest {
         @Test
         void recurrence_absente() {
             assertThat(champsEnErreur(new MouvementRequest(
-                    "Loyer", MONTANT, Sens.DEPENSE, null, Categorie.BESOIN, DATE))).containsExactly("recurrence");
+                    "Loyer", MONTANT, Sens.DEPENSE, null, Categorie.BESOIN, DATE, null))).containsExactly("recurrence");
         }
 
         @Test
         void date_absente() {
             assertThat(champsEnErreur(new MouvementRequest(
-                    "Loyer", MONTANT, Sens.DEPENSE, Recurrence.FIXE, Categorie.BESOIN, null)))
+                    "Loyer", MONTANT, Sens.DEPENSE, Recurrence.FIXE, Categorie.BESOIN, null, null)))
                     .containsExactly("dateMouvement");
         }
 
@@ -114,14 +124,50 @@ class MouvementRequestTest {
             assertThat(champsEnErreur(mouvement(Sens.ENTREE, Categorie.BESOIN)))
                     .containsExactly("categorie");
         }
+
+        @Test
+        void ponctuel_avec_date_fin() {
+            assertThat(champsEnErreur(avecDateFin(Recurrence.PONCTUEL, DATE, LocalDate.of(2027, 6, 30))))
+                    .containsExactly("dateFin");
+        }
+
+        @Test
+        void date_fin_veille_de_date_mouvement() {
+            assertThat(champsEnErreur(avecDateFin(Recurrence.FIXE, DATE, LocalDate.of(2026, 12, 4))))
+                    .containsExactly("dateFin");
+        }
+
+        @Test
+        void ponctuel_avec_date_fin_veille_de_date_mouvement() {
+            // Une erreur par règle non respectée
+            assertThat(champsEnErreur(avecDateFin(Recurrence.PONCTUEL, DATE, LocalDate.of(2026, 12, 4))))
+                    .containsExactly("dateFin", "dateFin");
+        }
+
+        @Test
+        void recurrence_absente_sans_erreur_sur_date_fin() {
+            assertThat(champsEnErreur(avecDateFin(null, DATE, LocalDate.of(2027, 6, 30))))
+                    .containsExactly("recurrence");
+        }
+
+        @Test
+        void date_mouvement_absente_sans_erreur_sur_date_fin() {
+            assertThat(champsEnErreur(avecDateFin(Recurrence.FIXE, null, LocalDate.of(2027, 6, 30))))
+                    .containsExactly("dateMouvement");
+        }
     }
 
     private MouvementRequest mouvement(Sens sens, Categorie categorie) {
-        return new MouvementRequest("Loyer", MONTANT, sens, Recurrence.FIXE, categorie, DATE);
+        return new MouvementRequest("Loyer", MONTANT, sens, Recurrence.FIXE, categorie, DATE, null);
     }
 
     private MouvementRequest depense(String libelle, BigDecimal montant) {
-        return new MouvementRequest(libelle, montant, Sens.DEPENSE, Recurrence.FIXE, Categorie.BESOIN, DATE);
+        return new MouvementRequest(libelle, montant, Sens.DEPENSE, Recurrence.FIXE, Categorie.BESOIN, DATE, null);
+    }
+
+    private MouvementRequest avecDateFin(Recurrence recurrence, LocalDate dateMouvement, LocalDate dateFin) {
+        return new MouvementRequest("Loyer", MONTANT, Sens.DEPENSE, recurrence, Categorie.BESOIN, dateMouvement,
+                dateFin);
     }
 
     private List<String> champsEnErreur(MouvementRequest request) {

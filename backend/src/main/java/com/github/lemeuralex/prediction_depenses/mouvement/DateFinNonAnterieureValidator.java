@@ -1,0 +1,25 @@
+package com.github.lemeuralex.prediction_depenses.mouvement;
+
+import jakarta.validation.ConstraintValidator;
+import jakarta.validation.ConstraintValidatorContext;
+
+public class DateFinNonAnterieureValidator implements ConstraintValidator<DateFinNonAnterieure, MouvementRequest> {
+
+    @Override
+    public boolean isValid(MouvementRequest request, ConstraintValidatorContext context) {
+        // Date du mouvement absente : déjà signalée par @NotNull
+        if (request == null || request.dateFin() == null || request.dateMouvement() == null) {
+            return true;
+        }
+        if (!request.dateFin().isBefore(request.dateMouvement())) {
+            return true;
+        }
+
+        // Rattache l'erreur au champ dateFin plutôt qu'à l'objet entier
+        context.disableDefaultConstraintViolation();
+        context.buildConstraintViolationWithTemplate(context.getDefaultConstraintMessageTemplate())
+                .addPropertyNode("dateFin")
+                .addConstraintViolation();
+        return false;
+    }
+}

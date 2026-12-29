@@ -56,11 +56,30 @@ class MouvementsDuMoisTest {
 
             assertThat(libellesDuMois(YearMonth.of(2028, 2))).containsExactly("ponctuel 29/02");
         }
+
+        @Test
+        void fixe_jusqu_a_sa_date_fin_incluse() {
+            enregistrerFixe("terminé 30/11", LocalDate.of(2026, 11, 30));
+            enregistrerFixe("terminé 01/12", LocalDate.of(2026, 12, 1));
+            enregistrerFixe("terminé 31/12", LocalDate.of(2026, 12, 31));
+            enregistrerFixe("sans date de fin", null);
+
+            assertThat(libellesDuMois(YearMonth.of(2026, 12)))
+                    .containsExactly("terminé 01/12", "terminé 31/12", "sans date de fin");
+        }
     }
 
     private void enregistrer(String libelle, Recurrence recurrence, LocalDate date) {
+        enregistrer(libelle, recurrence, date, null);
+    }
+
+    private void enregistrerFixe(String libelle, LocalDate dateFin) {
+        enregistrer(libelle, Recurrence.FIXE, LocalDate.of(2026, 3, 15), dateFin);
+    }
+
+    private void enregistrer(String libelle, Recurrence recurrence, LocalDate date, LocalDate dateFin) {
         mouvementRepository.saveAndFlush(new Mouvement(libelle, new BigDecimal("100.50"), Sens.DEPENSE,
-                recurrence, Categorie.BESOIN, date));
+                recurrence, Categorie.BESOIN, date, dateFin));
         entityManager.clear();
     }
 

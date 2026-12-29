@@ -30,26 +30,30 @@ public class Mouvement {
     @Enumerated(EnumType.STRING)
     private Categorie categorie;
     private LocalDate dateMouvement;
+    /** Dernier jour d'application d'un mouvement fixe, inclus ; absente s'il court toujours. */
+    private LocalDate dateFin;
 
     public Mouvement(String libelle, BigDecimal montant, Sens sens,
-                     Recurrence recurrence, Categorie categorie, LocalDate dateMouvement) {
+                     Recurrence recurrence, Categorie categorie, LocalDate dateMouvement, LocalDate dateFin) {
         this.libelle = libelle;
         this.montant = montant;
         this.sens = sens;
         this.recurrence = recurrence;
         this.categorie = categorie;
         this.dateMouvement = dateMouvement;
+        this.dateFin = dateFin;
     }
 
     /** Remplace tous les champs, sauf l'id. */
     public void update(String libelle, BigDecimal montant, Sens sens,
-                       Recurrence recurrence, Categorie categorie, LocalDate dateMouvement) {
+                       Recurrence recurrence, Categorie categorie, LocalDate dateMouvement, LocalDate dateFin) {
         this.libelle = libelle;
         this.montant = montant;
         this.sens = sens;
         this.recurrence = recurrence;
         this.categorie = categorie;
         this.dateMouvement = dateMouvement;
+        this.dateFin = dateFin;
     }
 
 }
