@@ -5,5 +5,5 @@ CREATE TABLE mouvement (
     sens VARCHAR(10) NOT NULL CHECK (sens IN ('ENTREE','DEPENSE')),
     recurrence VARCHAR(10) NOT NULL CHECK (recurrence IN ('FIXE','PONCTUEL')),
     categorie VARCHAR(10) CHECK (categorie IN ('BESOIN','ENVIE','EPARGNE')),
-    date DATE NOT NULL
+    date DATE NULL
 );
