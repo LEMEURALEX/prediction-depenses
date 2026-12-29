@@ -94,13 +94,13 @@ class MouvementRequestTest {
         @Test
         void recurrence_absente() {
             assertThat(champsEnErreur(new MouvementRequest(
-                    "Loyer", MONTANT, Sens.DEPENSE, null, Categorie.BESOIN, DATE))).containsExactly("recurrence");
+                    "Loyer", MONTANT, Sens.DEPENSE, null, Categorie.BESOIN, DATE, null))).containsExactly("recurrence");
         }
 
         @Test
         void date_absente() {
             assertThat(champsEnErreur(new MouvementRequest(
-                    "Loyer", MONTANT, Sens.DEPENSE, Recurrence.FIXE, Categorie.BESOIN, null)))
+                    "Loyer", MONTANT, Sens.DEPENSE, Recurrence.FIXE, Categorie.BESOIN, null, null)))
                     .containsExactly("dateMouvement");
         }
 
@@ -117,11 +117,11 @@ class MouvementRequestTest {
     }
 
     private MouvementRequest mouvement(Sens sens, Categorie categorie) {
-        return new MouvementRequest("Loyer", MONTANT, sens, Recurrence.FIXE, categorie, DATE);
+        return new MouvementRequest("Loyer", MONTANT, sens, Recurrence.FIXE, categorie, DATE, null);
     }
 
     private MouvementRequest depense(String libelle, BigDecimal montant) {
-        return new MouvementRequest(libelle, montant, Sens.DEPENSE, Recurrence.FIXE, Categorie.BESOIN, DATE);
+        return new MouvementRequest(libelle, montant, Sens.DEPENSE, Recurrence.FIXE, Categorie.BESOIN, DATE, null);
     }
 
     private List<String> champsEnErreur(MouvementRequest request) {

@@ -77,6 +77,21 @@ class MouvementRepositoryTest {
 
             assertThat(enregistrerEtRelire(mouvement).getCategorie()).isEqualTo(categorie);
         }
+
+        @Test
+        void fixe_avec_date_fin() {
+            LocalDate dateFin = LocalDate.of(2026, 6, 30);
+            Mouvement mouvement = creerMouvementAvecDateFin(Recurrence.FIXE, dateFin);
+
+            assertThat(enregistrerEtRelire(mouvement).getDateFin()).isEqualTo(dateFin);
+        }
+
+        @Test
+        void date_fin_egale_a_date_mouvement() {
+            Mouvement mouvement = creerMouvementAvecDateFin(Recurrence.FIXE, DATE);
+
+            assertThat(enregistrerEtRelire(mouvement).getDateFin()).isEqualTo(DATE);
+        }
     }
 
     @Nested
@@ -122,10 +137,33 @@ class MouvementRepositoryTest {
             assertThatThrownBy(() -> mouvementRepository.saveAndFlush(mouvement))
                     .isInstanceOf(DataIntegrityViolationException.class);
         }
+
+        @Test
+        void ponctuel_avec_date_fin() {
+            Mouvement mouvement = creerMouvementAvecDateFin(Recurrence.PONCTUEL, LocalDate.of(2026, 6, 30));
+
+            assertThatThrownBy(() -> mouvementRepository.saveAndFlush(mouvement))
+                    .isInstanceOf(DataIntegrityViolationException.class)
+                    .hasMessageContaining("check_date_fin_fixe");
+        }
+
+        @Test
+        void date_fin_la_veille_de_date_mouvement() {
+            Mouvement mouvement = creerMouvementAvecDateFin(Recurrence.FIXE, LocalDate.of(2026, 1, 14));
+
+            assertThatThrownBy(() -> mouvementRepository.saveAndFlush(mouvement))
+                    .isInstanceOf(DataIntegrityViolationException.class)
+                    .hasMessageContaining("check_date_fin_apres_debut");
+        }
     }
 
     private Mouvement creerMouvement(String montant, Sens sens, Recurrence recurrence, Categorie categorie) {
-        return new Mouvement("Courses", new BigDecimal(montant), sens, recurrence, categorie, DATE);
+        return new Mouvement("Courses", new BigDecimal(montant), sens, recurrence, categorie, DATE, null);
+    }
+
+    private Mouvement creerMouvementAvecDateFin(Recurrence recurrence, LocalDate dateFin) {
+        return new Mouvement("Courses", new BigDecimal("100.50"), Sens.DEPENSE, recurrence, Categorie.BESOIN,
+                DATE, dateFin);
     }
 
     private Mouvement enregistrerEtRelire(Mouvement mouvement) {

@@ -23,7 +23,8 @@ public class MouvementService {
                 request.sens(),
                 request.recurrence(),
                 request.categorie(),
-                request.dateMouvement()
+                request.dateMouvement(),
+                request.dateFin()
         );
 
         mouvementRepository.save(mouvement);
@@ -64,7 +65,8 @@ public class MouvementService {
                 request.sens(),
                 request.recurrence(),
                 request.categorie(),
-                request.dateMouvement()
+                request.dateMouvement(),
+                request.dateFin()
         );
 
         return MouvementResponse.from(mouvement);

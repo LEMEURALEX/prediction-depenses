@@ -44,16 +44,34 @@ class MouvementModificationTest {
         void depense_changee_en_entree() {
             // Given
             Long id = mouvementRepository.save(new Mouvement("Loyer", new BigDecimal("650.00"), Sens.DEPENSE,
-                    Recurrence.FIXE, Categorie.BESOIN, LocalDate.of(2026, 12, 5))).getId();
+                    Recurrence.FIXE, Categorie.BESOIN, LocalDate.of(2026, 12, 5), null)).getId();
 
             // When
             mouvementService.updateMouvement(id, new MouvementRequest("Prime", new BigDecimal("300.00"), Sens.ENTREE,
-                    Recurrence.PONCTUEL, null, LocalDate.of(2026, 12, 20)));
+                    Recurrence.PONCTUEL, null, LocalDate.of(2026, 12, 20), null));
 
             // Then : hors transaction, findById relit la base et non le cache d'Hibernate
             Mouvement relu = mouvementRepository.findById(id).orElseThrow();
             assertThat(MouvementResponse.from(relu)).isEqualTo(new MouvementResponse(id, "Prime",
-                    new BigDecimal("300.00"), Sens.ENTREE, Recurrence.PONCTUEL, null, LocalDate.of(2026, 12, 20)));
+                    new BigDecimal("300.00"), Sens.ENTREE, Recurrence.PONCTUEL, null, LocalDate.of(2026, 12, 20), null));
         }
+
+        @Test
+        void date_fin_ajoutee_puis_effacee() {
+            LocalDate dateFin = LocalDate.of(2026, 12, 31);
+            Long id = mouvementRepository.save(new Mouvement("Loyer", new BigDecimal("650.00"), Sens.DEPENSE,
+                    Recurrence.FIXE, Categorie.BESOIN, LocalDate.of(2026, 12, 5), null)).getId();
+
+            mouvementService.updateMouvement(id, loyer(dateFin));
+            assertThat(mouvementRepository.findById(id).orElseThrow().getDateFin()).isEqualTo(dateFin);
+
+            mouvementService.updateMouvement(id, loyer(null));
+            assertThat(mouvementRepository.findById(id).orElseThrow().getDateFin()).isNull();
+        }
+    }
+
+    private MouvementRequest loyer(LocalDate dateFin) {
+        return new MouvementRequest("Loyer", new BigDecimal("650.00"), Sens.DEPENSE, Recurrence.FIXE,
+                Categorie.BESOIN, LocalDate.of(2026, 12, 5), dateFin);
     }
 }

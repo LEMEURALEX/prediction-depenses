@@ -60,7 +60,7 @@ class MouvementsDuMoisTest {
 
     private void enregistrer(String libelle, Recurrence recurrence, LocalDate date) {
         mouvementRepository.saveAndFlush(new Mouvement(libelle, new BigDecimal("100.50"), Sens.DEPENSE,
-                recurrence, Categorie.BESOIN, date));
+                recurrence, Categorie.BESOIN, date, null));
         entityManager.clear();
     }
 

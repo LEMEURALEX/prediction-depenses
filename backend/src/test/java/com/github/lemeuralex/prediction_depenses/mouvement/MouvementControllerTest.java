@@ -51,7 +51,7 @@ class MouvementControllerTest {
             """;
 
     private static final MouvementResponse LOYER = new MouvementResponse(1L, "Loyer", new BigDecimal("650.00"),
-            Sens.DEPENSE, Recurrence.FIXE, Categorie.BESOIN, LocalDate.of(2026, 12, 5));
+            Sens.DEPENSE, Recurrence.FIXE, Categorie.BESOIN, LocalDate.of(2026, 12, 5), null);
 
     @Autowired
     private MockMvc mockMvc;
@@ -73,7 +73,8 @@ class MouvementControllerTest {
                         Sens.DEPENSE,
                         Recurrence.FIXE,
                         Categorie.BESOIN,
-                        LocalDate.of(2026, 12, 5));
+                        LocalDate.of(2026, 12, 5),
+                        null);
 
                 given(mouvementService.createMouvement((mouvementRequest)))
                         .willReturn(new MouvementResponse(
@@ -83,7 +84,8 @@ class MouvementControllerTest {
                                 Sens.DEPENSE,
                                 Recurrence.FIXE,
                                 Categorie.BESOIN,
-                                LocalDate.of(2026, 12, 5)));
+                                LocalDate.of(2026, 12, 5),
+                                null));
 
                 mockMvc.perform(post("/api/mouvements")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -266,7 +268,8 @@ class MouvementControllerTest {
                         Sens.DEPENSE,
                         Recurrence.FIXE,
                         Categorie.BESOIN,
-                        LocalDate.of(2026, 12, 5));
+                        LocalDate.of(2026, 12, 5),
+                        null);
 
                 given(mouvementService.updateMouvement(1L, mouvementRequest))
                         .willReturn(new MouvementResponse(
@@ -276,7 +279,8 @@ class MouvementControllerTest {
                                 Sens.DEPENSE,
                                 Recurrence.FIXE,
                                 Categorie.BESOIN,
-                                LocalDate.of(2026, 12, 5)));
+                                LocalDate.of(2026, 12, 5),
+                                null));
 
                 mockMvc.perform(put("/api/mouvements/1")
                         .contentType(MediaType.APPLICATION_JSON)

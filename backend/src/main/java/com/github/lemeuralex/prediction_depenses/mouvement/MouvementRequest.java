@@ -16,5 +16,6 @@ public record MouvementRequest(
         @NotNull Sens sens,
         @NotNull Recurrence recurrence,
         Categorie categorie,
-        @NotNull LocalDate dateMouvement) {
+        @NotNull LocalDate dateMouvement,
+        LocalDate dateFin) {
 }
