@@ -36,3 +36,6 @@ Java 25, Spring Boot 4.2, Maven, PostgreSQL 18, Flyway, JUnit 5, AssertJ, Testco
 - La CI doit être verte avant toute demande de revue.
 - Ne pas ajouter de dépendance sans le signaler explicitement dans la PR.
 - Nommage des branches : `feature/nom-branche` pour les issue ajoutant une fonctionnalité, `bugfix/nom-branche` pour les issues corrigeant un bug ou une erreur, `chore/nom-branche` pour la mise à jour de la documentation, configuration ou monté de version.
+- Avant d'ouvrir une PR : faire relire par le sous-agent `relecteur`, en lui passant la
+  sortie de `git diff --name-only main`, traiter les points bloquants, et copier son rapport
+  dans la description de la PR.
