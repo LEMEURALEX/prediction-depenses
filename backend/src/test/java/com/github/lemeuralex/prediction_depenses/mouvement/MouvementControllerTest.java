@@ -4,13 +4,15 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.endsWith;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.willThrow;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -27,9 +29,21 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 @WebMvcTest(MouvementController.class)
 class MouvementControllerTest {
+
+    private static final String CORPS_VALIDE = """
+            {
+              "libelle": "Loyer",
+              "montant": 700.00,
+              "sens": "DEPENSE",
+              "recurrence": "FIXE",
+              "categorie": "BESOIN",
+              "dateMouvement": "2026-12-05"
+            }
+            """;
 
     @Autowired
     private MockMvc mockMvc;
@@ -83,6 +97,41 @@ class MouvementControllerTest {
 
             verify(mouvementService).createMouvement(mouvementRequest);
         }
+
+        @Test
+        void la_modification_d_un_mouvement() throws Exception {
+            MouvementRequest mouvementRequest = new MouvementRequest(
+                    "Loyer",
+                    new BigDecimal("700.00"),
+                    Sens.DEPENSE,
+                    Recurrence.FIXE,
+                    Categorie.BESOIN,
+                    LocalDate.of(2026, 12, 5));
+
+            given(mouvementService.updateMouvement(1L, mouvementRequest))
+                    .willReturn(new MouvementResponse(
+                            1L,
+                            "Loyer",
+                            new BigDecimal("700.00"),
+                            Sens.DEPENSE,
+                            Recurrence.FIXE,
+                            Categorie.BESOIN,
+                            LocalDate.of(2026, 12, 5)));
+
+            mockMvc.perform(put("/api/mouvements/1")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(CORPS_VALIDE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.id").value(1))
+                    .andExpect(jsonPath("$.libelle").value("Loyer"))
+                    .andExpect(jsonPath("$.montant").value(700.00))
+                    .andExpect(jsonPath("$.sens").value("DEPENSE"))
+                    .andExpect(jsonPath("$.recurrence").value("FIXE"))
+                    .andExpect(jsonPath("$.categorie").value("BESOIN"))
+                    .andExpect(jsonPath("$.dateMouvement").value("2026-12-05"));
+
+            verify(mouvementService).updateMouvement(1L, mouvementRequest);
+        }
     }
 
     @Nested
@@ -90,7 +139,7 @@ class MouvementControllerTest {
 
         @Test
         void un_montant_negatif() throws Exception {
-            verifierRefus("""
+            verifierRefus(post("/api/mouvements"), """
                             {
                               "libelle": "Loyer",
                               "montant": -650.00,
@@ -104,7 +153,7 @@ class MouvementControllerTest {
 
         @Test
         void une_depense_sans_categorie() throws Exception {
-            verifierRefus("""
+            verifierRefus(post("/api/mouvements"), """
                             {
                               "libelle": "Loyer",
                               "montant": 650.00,
@@ -117,7 +166,7 @@ class MouvementControllerTest {
 
         @Test
         void une_entree_avec_categorie() throws Exception {
-            verifierRefus("""
+            verifierRefus(post("/api/mouvements"), """
                             {
                               "libelle": "Loyer",
                               "montant": 650.00,
@@ -127,6 +176,44 @@ class MouvementControllerTest {
                               "dateMouvement": "2026-12-05"
                             }
                             """, "categorie");
+        }
+
+        @Test
+        void la_modification_avec_un_montant_negatif() throws Exception {
+            verifierRefus(put("/api/mouvements/1"), """
+                            {
+                              "libelle": "Loyer",
+                              "montant": -650.00,
+                              "sens": "DEPENSE",
+                              "recurrence": "FIXE",
+                              "categorie": "BESOIN",
+                              "dateMouvement": "2026-12-05"
+                            }
+                            """, "montant");
+        }
+
+        @Test
+        void la_modification_en_entree_avec_categorie() throws Exception {
+            verifierRefus(put("/api/mouvements/1"), """
+                            {
+                              "libelle": "Loyer",
+                              "montant": 650.00,
+                              "sens": "ENTREE",
+                              "recurrence": "FIXE",
+                              "categorie": "BESOIN",
+                              "dateMouvement": "2026-12-05"
+                            }
+                            """, "categorie");
+        }
+
+        @Test
+        void la_modification_d_un_id_inconnu() throws Exception {
+            given(mouvementService.updateMouvement(eq(42L), any()))
+                    .willThrow(new MouvementIntrouvableException(42L));
+
+            verifierIntrouvable(mockMvc.perform(put("/api/mouvements/42")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(CORPS_VALIDE)));
         }
 
         @Test
@@ -180,8 +267,8 @@ class MouvementControllerTest {
                 .andExpect(jsonPath("$.detail").value("Aucun mouvement avec l'id 42"));
     }
 
-    private void verifierRefus(String corps, String champ) throws Exception {
-        mockMvc.perform(post("/api/mouvements")
+    private void verifierRefus(MockHttpServletRequestBuilder requete, String corps, String champ) throws Exception {
+        mockMvc.perform(requete
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(corps))
                 .andExpect(status().isBadRequest())
@@ -190,6 +277,6 @@ class MouvementControllerTest {
                 .andExpect(jsonPath("$.erreurs[0].champ").value(champ))
                 .andExpect(jsonPath("$.erreurs[0].message").isNotEmpty());
 
-        verify(mouvementService, never()).createMouvement(any());
+        verifyNoInteractions(mouvementService);
     }
 }
