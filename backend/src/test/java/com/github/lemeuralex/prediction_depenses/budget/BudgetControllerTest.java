@@ -1,20 +1,23 @@
 package com.github.lemeuralex.prediction_depenses.budget;
 
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.math.BigDecimal;
+import java.time.YearMonth;
 
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(BudgetController.class)
@@ -30,30 +33,47 @@ class BudgetControllerTest {
     class Accepte {
 
         @Test
-        void revenu_valide() throws Exception {
-            given(budgetService.getRepartition(new BigDecimal("2000")))
-                    .willReturn(new Repartition(
-                            new BigDecimal("1000.00"),
-                            new BigDecimal("600.00"),
-                            new BigDecimal("400.00")));
+        void mois_valide() throws Exception {
+            YearMonth mois = YearMonth.of(2026, 12);
+            given(budgetService.getBudgetMensuel(mois)).willReturn(new BudgetMensuel(
+                    mois,
+                    new BigDecimal("2000.00"),
+                    repartition("1000.00", "600.00", "400.00"),
+                    repartition("650.00", "45.00", "200.00"),
+                    repartition("350.00", "555.00", "200.00"),
+                    new BigDecimal("1105.00")));
 
-            mockMvc.perform(get("/api/budget/repartition?revenu=2000"))
+            // Comparaison stricte : aucun champ en plus ni en moins
+            mockMvc.perform(get("/api/budget/2026-12"))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.besoin").value(1000.00))
-                    .andExpect(jsonPath("$.envie").value(600.00))
-                    .andExpect(jsonPath("$.epargne").value(400.00));
+                    .andExpect(content().json("""
+                            {
+                              "mois": "2026-12",
+                              "revenus": 2000.00,
+                              "cible": { "besoin": 1000.00, "envie": 600.00, "epargne": 400.00 },
+                              "reel": { "besoin": 650.00, "envie": 45.00, "epargne": 200.00 },
+                              "ecart": { "besoin": 350.00, "envie": 555.00, "epargne": 200.00 },
+                              "reste": 1105.00
+                            }
+                            """, JsonCompareMode.STRICT));
         }
     }
 
     @Nested
     class Refuse {
 
-        @Test
-        void revenu_non_numerique() throws Exception {
-            mockMvc.perform(get("/api/budget/repartition?revenu=abc"))
-                    .andExpect(status().isBadRequest());
+        @ParameterizedTest
+        @ValueSource(strings = { "2026-13", "abc" })
+        void mois_invalide(String mois) throws Exception {
+            mockMvc.perform(get("/api/budget/{mois}", mois))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
 
-            verify(budgetService, never()).getRepartition(any());
+            verifyNoInteractions(budgetService);
         }
+    }
+
+    private static Repartition repartition(String besoin, String envie, String epargne) {
+        return new Repartition(new BigDecimal(besoin), new BigDecimal(envie), new BigDecimal(epargne));
     }
 }
