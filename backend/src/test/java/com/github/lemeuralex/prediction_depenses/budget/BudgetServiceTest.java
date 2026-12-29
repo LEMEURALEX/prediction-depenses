@@ -12,9 +12,10 @@ class BudgetServiceTest {
     private final BudgetService service = new BudgetService();
 
     @Nested
-    class GetRepartitionTest {
+    class Accepte {
+
         @Test
-        void repartition() {
+        void revenu_entier() {
             Repartition repartition = service.getRepartition(new BigDecimal("2000"));
 
             assertThat(repartition.besoin()).isEqualTo(new BigDecimal("1000.00"));
@@ -23,7 +24,7 @@ class BudgetServiceTest {
         }
 
         @Test
-        void gestion_centimes() {
+        void revenu_avec_centimes() {
             Repartition repartition = service.getRepartition(new BigDecimal("2150.50"));
 
             assertThat(repartition.besoin()).isEqualTo(new BigDecimal("1075.25"));
@@ -32,7 +33,7 @@ class BudgetServiceTest {
         }
 
         @Test
-        void gestion_arrondi() {
+        void arrondi_half_even() {
             // 0.05 * 0.5 = 0.025 -> HALF_EVEN donne 0.02 (HALF_UP donnerait 0.03)
             Repartition repartition = service.getRepartition(new BigDecimal("0.05"));
 
