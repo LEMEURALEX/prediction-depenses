@@ -31,101 +31,97 @@ class MouvementRepositoryTest {
     @Autowired
     private EntityManager entityManager;
 
-    @Test
-    void enregistre_et_relit_un_mouvement() {
-        // Given
-        Mouvement mouvement = creerMouvement("100.50", Sens.DEPENSE, Recurrence.PONCTUEL, Categorie.BESOIN);
+    @Nested
+    class Accepte {
 
-        // When
-        Mouvement relu = enregistrerEtRelire(mouvement);
+        @Test
+        void mouvement_complet() {
+            // Given
+            Mouvement mouvement = creerMouvement("100.50", Sens.DEPENSE, Recurrence.PONCTUEL, Categorie.BESOIN);
 
-        // Then
-        assertThat(relu.getId()).isNotNull();
-        assertThat(relu.getLibelle()).isEqualTo("Courses");
-        assertThat(relu.getMontant()).isEqualByComparingTo("100.50");
-        assertThat(relu.getSens()).isEqualTo(Sens.DEPENSE);
-        assertThat(relu.getRecurrence()).isEqualTo(Recurrence.PONCTUEL);
-        assertThat(relu.getCategorie()).isEqualTo(Categorie.BESOIN);
-        assertThat(relu.getDateMouvement()).isEqualTo(DATE);
+            // When
+            Mouvement relu = enregistrerEtRelire(mouvement);
+
+            // Then
+            assertThat(relu.getId()).isNotNull();
+            assertThat(relu.getLibelle()).isEqualTo("Courses");
+            assertThat(relu.getMontant()).isEqualByComparingTo("100.50");
+            assertThat(relu.getSens()).isEqualTo(Sens.DEPENSE);
+            assertThat(relu.getRecurrence()).isEqualTo(Recurrence.PONCTUEL);
+            assertThat(relu.getCategorie()).isEqualTo(Categorie.BESOIN);
+            assertThat(relu.getDateMouvement()).isEqualTo(DATE);
+        }
+
+        @ParameterizedTest
+        @EnumSource(Recurrence.class)
+        void recurrence_valide(Recurrence recurrence) {
+            Mouvement mouvement = creerMouvement("100.50", Sens.DEPENSE, recurrence, Categorie.BESOIN);
+
+            assertThat(enregistrerEtRelire(mouvement).getRecurrence()).isEqualTo(recurrence);
+        }
+
+        @ParameterizedTest
+        @EnumSource(Sens.class)
+        void sens_valide(Sens sens) {
+            // Catégorie obligatoire pour une dépense, interdite pour une entrée
+            Categorie categorie = sens == Sens.DEPENSE ? Categorie.BESOIN : null;
+            Mouvement mouvement = creerMouvement("100.50", sens, Recurrence.FIXE, categorie);
+
+            assertThat(enregistrerEtRelire(mouvement).getSens()).isEqualTo(sens);
+        }
+
+        @ParameterizedTest
+        @EnumSource(Categorie.class)
+        void categorie_valide(Categorie categorie) {
+            Mouvement mouvement = creerMouvement("100.50", Sens.DEPENSE, Recurrence.FIXE, categorie);
+
+            assertThat(enregistrerEtRelire(mouvement).getCategorie()).isEqualTo(categorie);
+        }
     }
 
     @Nested
-    class CheckEnums {
+    class Refuse {
 
-        @Nested
-        class Refuse_DataIntegrityViolationException {
+        @Test
+        void sens_absent() {
+            Mouvement mouvement = creerMouvement("100.50", null, Recurrence.FIXE, Categorie.BESOIN);
 
-            @Test
-            void sens() {
-                Mouvement mouvement = creerMouvement("100.50", null, Recurrence.FIXE, Categorie.BESOIN);
-
-                assertThatThrownBy(() -> mouvementRepository.saveAndFlush(mouvement))
-                        .isInstanceOf(DataIntegrityViolationException.class);
-            }
-
-            @Test
-            void recurrence() {
-                Mouvement mouvement = creerMouvement("100.50", Sens.DEPENSE, null, Categorie.BESOIN);
-
-                assertThatThrownBy(() -> mouvementRepository.saveAndFlush(mouvement))
-                        .isInstanceOf(DataIntegrityViolationException.class);
-            }
-
-            @Test
-            void sens_DEPENSE_categorie() {
-                Mouvement mouvement = creerMouvement("100.50", Sens.DEPENSE, Recurrence.FIXE, null);
-
-                assertThatThrownBy(() -> mouvementRepository.saveAndFlush(mouvement))
-                        .isInstanceOf(DataIntegrityViolationException.class);
-            }
-
-            @Test
-            void sens_ENTREE_categorie() {
-                // Une entrée ne doit pas avoir de catégorie
-                Mouvement mouvement = creerMouvement("100.50", Sens.ENTREE, Recurrence.FIXE, Categorie.BESOIN);
-
-                assertThatThrownBy(() -> mouvementRepository.saveAndFlush(mouvement))
-                        .isInstanceOf(DataIntegrityViolationException.class);
-            }
+            assertThatThrownBy(() -> mouvementRepository.saveAndFlush(mouvement))
+                    .isInstanceOf(DataIntegrityViolationException.class);
         }
 
-        @Nested
-        class Accepte {  
+        @Test
+        void recurrence_absente() {
+            Mouvement mouvement = creerMouvement("100.50", Sens.DEPENSE, null, Categorie.BESOIN);
 
-            @ParameterizedTest
-            @EnumSource(Recurrence.class)
-            void recurrences(Recurrence recurrence) {
-                Mouvement mouvement = creerMouvement("100.50", Sens.DEPENSE, recurrence, Categorie.BESOIN);
-
-                assertThat(enregistrerEtRelire(mouvement).getRecurrence()).isEqualTo(recurrence);
-            }
-
-            @ParameterizedTest
-            @EnumSource(Sens.class)
-            void sens(Sens sens) {
-                // Catégorie obligatoire pour une dépense, interdite pour une entrée
-                Categorie categorie = sens == Sens.DEPENSE ? Categorie.BESOIN : null;
-                Mouvement mouvement = creerMouvement("100.50", sens, Recurrence.FIXE, categorie);
-
-                assertThat(enregistrerEtRelire(mouvement).getSens()).isEqualTo(sens);
-            }
-
-            @ParameterizedTest
-            @EnumSource(Categorie.class)
-            void categories(Categorie categorie) {
-                Mouvement mouvement = creerMouvement("100.50", Sens.DEPENSE, Recurrence.FIXE, categorie);
-
-                assertThat(enregistrerEtRelire(mouvement).getCategorie()).isEqualTo(categorie);
-            }
+            assertThatThrownBy(() -> mouvementRepository.saveAndFlush(mouvement))
+                    .isInstanceOf(DataIntegrityViolationException.class);
         }
-    }
 
-    @Test
-    void refuse_un_montant_negatif() {
-        Mouvement mouvement = creerMouvement("-10", Sens.DEPENSE, Recurrence.PONCTUEL, Categorie.BESOIN);
+        @Test
+        void depense_sans_categorie() {
+            Mouvement mouvement = creerMouvement("100.50", Sens.DEPENSE, Recurrence.FIXE, null);
 
-        assertThatThrownBy(() -> mouvementRepository.saveAndFlush(mouvement))
-                .isInstanceOf(DataIntegrityViolationException.class);
+            assertThatThrownBy(() -> mouvementRepository.saveAndFlush(mouvement))
+                    .isInstanceOf(DataIntegrityViolationException.class);
+        }
+
+        @Test
+        void entree_avec_categorie() {
+            // Une entrée ne doit pas avoir de catégorie
+            Mouvement mouvement = creerMouvement("100.50", Sens.ENTREE, Recurrence.FIXE, Categorie.BESOIN);
+
+            assertThatThrownBy(() -> mouvementRepository.saveAndFlush(mouvement))
+                    .isInstanceOf(DataIntegrityViolationException.class);
+        }
+
+        @Test
+        void montant_negatif() {
+            Mouvement mouvement = creerMouvement("-10", Sens.DEPENSE, Recurrence.PONCTUEL, Categorie.BESOIN);
+
+            assertThatThrownBy(() -> mouvementRepository.saveAndFlush(mouvement))
+                    .isInstanceOf(DataIntegrityViolationException.class);
+        }
     }
 
     private Mouvement creerMouvement(String montant, Sens sens, Recurrence recurrence, Categorie categorie) {
