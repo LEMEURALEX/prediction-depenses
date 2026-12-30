@@ -1,4 +1,4 @@
-package com.github.lemeuralex.prediction_depenses.mouvement;
+package com.github.lemeuralex.prediction_depenses.mouvement.internal;
 
 import java.net.URI;
 import java.time.YearMonth;
@@ -15,6 +15,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+
+import com.github.lemeuralex.prediction_depenses.mouvement.MouvementRequest;
+import com.github.lemeuralex.prediction_depenses.mouvement.MouvementResponse;
+import com.github.lemeuralex.prediction_depenses.mouvement.MouvementService;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
