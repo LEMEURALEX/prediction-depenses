@@ -73,7 +73,7 @@ class ConfigurationSecurite {
                 .logout(AbstractHttpConfigurer::disable)
                 .exceptionHandling(erreurs ->
                         erreurs.authenticationEntryPoint(nonAuthentifie).accessDeniedHandler(accesRefuse))
-                .addFilter(filtreJeton(fournisseurJeton(jwtDecoder, utilisateurService), echecJeton))
+                .addFilter(filtreJeton(fournisseurJeton(jwtDecoder, utilisateurService), nonAuthentifie, echecJeton))
                 .build();
     }
 
@@ -83,12 +83,16 @@ class ConfigurationSecurite {
      * <p>Pas de {@code @Bean} : Spring Boot enregistrerait aussi ce filtre en dehors de la chaîne de sécurité.
      */
     private static BearerTokenAuthenticationFilter filtreJeton(
-            JwtAuthenticationProvider fournisseurJeton, AuthenticationFailureHandler echecJeton) {
+            JwtAuthenticationProvider fournisseurJeton,
+            AuthenticationEntryPoint nonAuthentifie,
+            AuthenticationFailureHandler echecJeton) {
         BearerTokenAuthenticationConverter lecteurJeton = new BearerTokenAuthenticationConverter();
         lecteurJeton.setBearerTokenResolver(ConfigurationSecurite::lireJeton);
 
         BearerTokenAuthenticationFilter filtre =
                 new BearerTokenAuthenticationFilter(new ProviderManager(fournisseurJeton), lecteurJeton);
+        // Jeton impossible à lire, puis jeton refusé
+        filtre.setAuthenticationEntryPoint(nonAuthentifie);
         filtre.setAuthenticationFailureHandler(echecJeton);
         return filtre;
     }

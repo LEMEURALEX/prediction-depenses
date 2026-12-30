@@ -28,7 +28,7 @@ class ConnexionController {
         return repondreAvecCookie(cookieConnexion.createCookie(jetonConnexion.createJeton(idUtilisateur)));
     }
 
-    /** Le serveur ne garde aucun état : un jeton copié ailleurs reste valable jusqu'à son expiration. */
+    /** Le serveur ne garde pas la liste des jetons : copié ailleurs, un jeton survit à la déconnexion jusqu'à expirer. */
     @PostMapping("/deconnexion")
     public ResponseEntity<Void> deconnecter() {
         return repondreAvecCookie(cookieConnexion.deleteCookie());
