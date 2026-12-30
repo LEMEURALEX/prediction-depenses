@@ -49,7 +49,8 @@ public class GestionnaireErreurs extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler
     ProblemDetail gererErreurInattendue(Exception exception) {
-        log.error("Erreur interne", exception);
+        // Copie sans message : celui de l'exception ou de ses causes peut contenir des données saisies
+        log.error("Erreur interne", ExceptionSansMessage.from(exception));
 
         // Aucun détail : le message de l'exception peut révéler des informations techniques
         ProblemDetail probleme = ProblemDetail.forStatus(HttpStatus.INTERNAL_SERVER_ERROR);

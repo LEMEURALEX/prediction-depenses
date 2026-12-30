@@ -1,5 +1,6 @@
 package com.github.lemeuralex.prediction_depenses.mouvement.internal;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.endsWith;
 import static org.hamcrest.Matchers.not;
@@ -32,9 +33,12 @@ import java.time.YearMonth;
 import java.util.List;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -43,6 +47,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 @WebMvcTest(MouvementController.class)
+@ExtendWith(OutputCaptureExtension.class)
 class MouvementControllerTest {
 
     private static final String CORPS_VALIDE = """
@@ -323,8 +328,9 @@ class MouvementControllerTest {
             }
 
             @Test
-            void erreur_inattendue_sans_detail_technique() throws Exception {
-                given(mouvementService.findMouvementById(1L)).willThrow(new RuntimeException("secret interne"));
+            void erreur_inattendue_sans_detail_technique(CapturedOutput logs) throws Exception {
+                given(mouvementService.findMouvementById(1L))
+                        .willThrow(new RuntimeException("secret interne", new IllegalStateException("secret interne")));
 
                 mockMvc.perform(get("/api/mouvements/1"))
                         .andExpect(status().isInternalServerError())
@@ -332,6 +338,11 @@ class MouvementControllerTest {
                         .andExpect(jsonPath("$.title").value("Erreur interne"))
                         .andExpect(jsonPath("$.detail").doesNotExist())
                         .andExpect(content().string(not(containsString("secret interne"))));
+
+                assertThat(logs)
+                        .doesNotContain("secret interne")
+                        .contains("Erreur interne", "java.lang.RuntimeException", "java.lang.IllegalStateException")
+                        .contains("at " + MouvementControllerTest.class.getName());
             }
         }
     }
