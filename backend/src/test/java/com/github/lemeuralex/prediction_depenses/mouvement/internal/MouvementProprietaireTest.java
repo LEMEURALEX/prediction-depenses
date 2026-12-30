@@ -1,13 +1,13 @@
 package com.github.lemeuralex.prediction_depenses.mouvement.internal;
 
+import static com.github.lemeuralex.prediction_depenses.UtilisateurEnBase.createUtilisateur;
+import static com.github.lemeuralex.prediction_depenses.UtilisateurEnBase.deleteUtilisateur;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.github.lemeuralex.prediction_depenses.TestcontainersConfiguration;
 import com.github.lemeuralex.prediction_depenses.mouvement.Categorie;
 import com.github.lemeuralex.prediction_depenses.mouvement.Recurrence;
 import com.github.lemeuralex.prediction_depenses.mouvement.Sens;
-import com.github.lemeuralex.prediction_depenses.utilisateur.internal.Utilisateur;
-import com.github.lemeuralex.prediction_depenses.utilisateur.internal.UtilisateurRepository;
 import jakarta.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.util.ReflectionTestUtils;
 
 /** Deux utilisateurs en base, chacun avec un mouvement fixe et un mouvement ponctuel du même mois. */
@@ -31,7 +32,7 @@ class MouvementProprietaireTest {
     private MouvementRepository mouvementRepository;
 
     @Autowired
-    private UtilisateurRepository utilisateurRepository;
+    private JdbcTemplate jdbcTemplate;
 
     @Autowired
     private EntityManager entityManager;
@@ -42,8 +43,8 @@ class MouvementProprietaireTest {
 
     @BeforeEach
     void preparer() {
-        idAlice = enregistrerUtilisateur("alice@exemple.fr");
-        idBob = enregistrerUtilisateur("bob@exemple.fr");
+        idAlice = createUtilisateur(jdbcTemplate, "alice@exemple.fr");
+        idBob = createUtilisateur(jdbcTemplate, "bob@exemple.fr");
         idMouvementAlice = enregistrerMouvement(idAlice, "fixe Alice", Recurrence.FIXE);
         enregistrerMouvement(idAlice, "ponctuel Alice", Recurrence.PONCTUEL);
         enregistrerMouvement(idBob, "fixe Bob", Recurrence.FIXE);
@@ -129,19 +130,13 @@ class MouvementProprietaireTest {
 
             @Test
             void utilisateur_supprime_avec_ses_seuls_mouvements() {
-                utilisateurRepository.deleteById(idAlice);
-                utilisateurRepository.flush();
-                entityManager.clear();
+                deleteUtilisateur(jdbcTemplate, idAlice);
 
                 assertThat(mouvementRepository.findAll())
                         .extracting(Mouvement::getLibelle)
                         .containsExactlyInAnyOrder("fixe Bob", "ponctuel Bob");
             }
         }
-    }
-
-    private Long enregistrerUtilisateur(String email) {
-        return utilisateurRepository.save(new Utilisateur(email, "empreinte")).getId();
     }
 
     private Long enregistrerMouvement(Long idUtilisateur, String libelle, Recurrence recurrence) {

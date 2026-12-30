@@ -4,6 +4,8 @@ import static com.github.lemeuralex.prediction_depenses.JetonCsrf.jetonCsrf;
 import static com.github.lemeuralex.prediction_depenses.JetonUtilisateur.EXPIRATION_FUTURE;
 import static com.github.lemeuralex.prediction_depenses.JetonUtilisateur.cookieJeton;
 import static com.github.lemeuralex.prediction_depenses.JetonUtilisateur.cookieJetonValide;
+import static com.github.lemeuralex.prediction_depenses.UtilisateurEnBase.createUtilisateur;
+import static com.github.lemeuralex.prediction_depenses.UtilisateurEnBase.deleteUtilisateur;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -13,8 +15,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.github.lemeuralex.prediction_depenses.mouvement.internal.MouvementRepository;
-import com.github.lemeuralex.prediction_depenses.utilisateur.internal.Utilisateur;
-import com.github.lemeuralex.prediction_depenses.utilisateur.internal.UtilisateurRepository;
 import jakarta.servlet.http.Cookie;
 import java.time.Instant;
 import javax.crypto.spec.SecretKeySpec;
@@ -27,6 +27,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.springframework.test.web.servlet.MockMvc;
@@ -62,21 +63,19 @@ class ProtectionApiTest {
     private MouvementRepository mouvementRepository;
 
     @Autowired
-    private UtilisateurRepository utilisateurRepository;
+    private JdbcTemplate jdbcTemplate;
 
     private Long idUtilisateur;
 
     @BeforeEach
     void preparer() {
-        idUtilisateur = utilisateurRepository
-                .save(new Utilisateur("alice@exemple.fr", "empreinte"))
-                .getId();
+        idUtilisateur = createUtilisateur(jdbcTemplate, "alice@exemple.fr");
     }
 
     @AfterEach
     void nettoyer() {
         // Pas de rollback automatique sans transaction de test ; les mouvements sont supprimés en cascade
-        utilisateurRepository.deleteAll();
+        deleteUtilisateur(jdbcTemplate, idUtilisateur);
     }
 
     @Nested

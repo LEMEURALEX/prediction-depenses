@@ -2,6 +2,8 @@ package com.github.lemeuralex.prediction_depenses;
 
 import static com.github.lemeuralex.prediction_depenses.JetonCsrf.jetonCsrf;
 import static com.github.lemeuralex.prediction_depenses.JetonUtilisateur.cookieJetonValide;
+import static com.github.lemeuralex.prediction_depenses.UtilisateurEnBase.createUtilisateur;
+import static com.github.lemeuralex.prediction_depenses.UtilisateurEnBase.deleteUtilisateur;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsInAnyOrder;
@@ -17,8 +19,6 @@ import com.github.lemeuralex.prediction_depenses.mouvement.Recurrence;
 import com.github.lemeuralex.prediction_depenses.mouvement.Sens;
 import com.github.lemeuralex.prediction_depenses.mouvement.internal.Mouvement;
 import com.github.lemeuralex.prediction_depenses.mouvement.internal.MouvementRepository;
-import com.github.lemeuralex.prediction_depenses.utilisateur.internal.Utilisateur;
-import com.github.lemeuralex.prediction_depenses.utilisateur.internal.UtilisateurRepository;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import org.junit.jupiter.api.AfterEach;
@@ -30,6 +30,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -54,7 +55,7 @@ class IsolationUtilisateursTest {
     private MouvementRepository mouvementRepository;
 
     @Autowired
-    private UtilisateurRepository utilisateurRepository;
+    private JdbcTemplate jdbcTemplate;
 
     private Long idAlice;
     private Long idBob;
@@ -62,8 +63,8 @@ class IsolationUtilisateursTest {
 
     @BeforeEach
     void preparer() {
-        idAlice = enregistrerUtilisateur("alice@exemple.fr");
-        idBob = enregistrerUtilisateur("bob@exemple.fr");
+        idAlice = createUtilisateur(jdbcTemplate, "alice@exemple.fr");
+        idBob = createUtilisateur(jdbcTemplate, "bob@exemple.fr");
         enregistrerSalaire(idAlice, "salaire Alice", "2000.00");
         idRestaurantAlice = enregistrerRestaurant(idAlice, "restaurant Alice", "30.00");
         enregistrerSalaire(idBob, "salaire Bob", "1000.00");
@@ -73,7 +74,8 @@ class IsolationUtilisateursTest {
     @AfterEach
     void nettoyer() {
         // Pas de rollback automatique sans transaction de test ; les mouvements sont supprimés en cascade
-        utilisateurRepository.deleteAll();
+        deleteUtilisateur(jdbcTemplate, idAlice);
+        deleteUtilisateur(jdbcTemplate, idBob);
     }
 
     @Nested
@@ -254,10 +256,6 @@ class IsolationUtilisateursTest {
                   "dateMouvement": "2026-12-05"
                 }
                 """.formatted(idUtilisateur));
-    }
-
-    private Long enregistrerUtilisateur(String email) {
-        return utilisateurRepository.save(new Utilisateur(email, "empreinte")).getId();
     }
 
     private void enregistrerSalaire(Long idUtilisateur, String libelle, String montant) {

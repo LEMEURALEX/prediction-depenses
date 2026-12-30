@@ -1,5 +1,7 @@
 package com.github.lemeuralex.prediction_depenses.mouvement;
 
+import static com.github.lemeuralex.prediction_depenses.UtilisateurEnBase.createUtilisateur;
+import static com.github.lemeuralex.prediction_depenses.UtilisateurEnBase.deleteUtilisateur;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 
@@ -7,8 +9,6 @@ import com.github.lemeuralex.prediction_depenses.TestcontainersConfiguration;
 import com.github.lemeuralex.prediction_depenses.mouvement.internal.Mouvement;
 import com.github.lemeuralex.prediction_depenses.mouvement.internal.MouvementRepository;
 import com.github.lemeuralex.prediction_depenses.utilisateur.UtilisateurService;
-import com.github.lemeuralex.prediction_depenses.utilisateur.internal.Utilisateur;
-import com.github.lemeuralex.prediction_depenses.utilisateur.internal.UtilisateurRepository;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import org.junit.jupiter.api.AfterEach;
@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,7 +39,7 @@ class MouvementModificationTest {
     private MouvementService mouvementService;
 
     @Autowired
-    private UtilisateurRepository utilisateurRepository;
+    private JdbcTemplate jdbcTemplate;
 
     @MockitoBean
     private UtilisateurService utilisateurService;
@@ -47,16 +48,14 @@ class MouvementModificationTest {
 
     @BeforeEach
     void seConnecter() {
-        idUtilisateur = utilisateurRepository
-                .save(new Utilisateur("alice@exemple.fr", "empreinte"))
-                .getId();
+        idUtilisateur = createUtilisateur(jdbcTemplate, "alice@exemple.fr");
         given(utilisateurService.getIdUtilisateurConnecte()).willReturn(idUtilisateur);
     }
 
     @AfterEach
     void nettoyer() {
         // Pas de rollback automatique sans transaction de test ; les mouvements sont supprimés en cascade
-        utilisateurRepository.deleteAll();
+        deleteUtilisateur(jdbcTemplate, idUtilisateur);
     }
 
     @Nested

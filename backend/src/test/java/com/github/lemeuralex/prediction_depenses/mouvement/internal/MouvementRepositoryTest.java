@@ -1,5 +1,6 @@
 package com.github.lemeuralex.prediction_depenses.mouvement.internal;
 
+import static com.github.lemeuralex.prediction_depenses.UtilisateurEnBase.createUtilisateur;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -7,8 +8,6 @@ import com.github.lemeuralex.prediction_depenses.TestcontainersConfiguration;
 import com.github.lemeuralex.prediction_depenses.mouvement.Categorie;
 import com.github.lemeuralex.prediction_depenses.mouvement.Recurrence;
 import com.github.lemeuralex.prediction_depenses.mouvement.Sens;
-import com.github.lemeuralex.prediction_depenses.utilisateur.internal.Utilisateur;
-import com.github.lemeuralex.prediction_depenses.utilisateur.internal.UtilisateurRepository;
 import jakarta.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -24,6 +23,7 @@ import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 @DataJpaTest
 @Import(TestcontainersConfiguration.class)
@@ -39,15 +39,13 @@ class MouvementRepositoryTest {
     private EntityManager entityManager;
 
     @Autowired
-    private UtilisateurRepository utilisateurRepository;
+    private JdbcTemplate jdbcTemplate;
 
     private Long idUtilisateur;
 
     @BeforeEach
     void preparer() {
-        idUtilisateur = utilisateurRepository
-                .save(new Utilisateur("alice@exemple.fr", "empreinte"))
-                .getId();
+        idUtilisateur = createUtilisateur(jdbcTemplate, "alice@exemple.fr");
     }
 
     @Nested
