@@ -12,6 +12,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.github.lemeuralex.prediction_depenses.TestcontainersConfiguration;
 import com.github.lemeuralex.prediction_depenses.utilisateur.internal.UtilisateurRepository;
 import jakarta.servlet.http.Cookie;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -94,6 +96,20 @@ class EssaisMotDePasseTest {
             String emailInconnu = verifierConnexionRefusee(connecter("inconnu@exemple.fr", MOT_DE_PASSE));
 
             assertThat(compteBloque).isNotEmpty().isEqualTo(emailInconnu);
+            assertThat(utilisateurRepository.findByEmail(ALICE).orElseThrow().isAutorise())
+                    .isFalse();
+        }
+
+        @Test
+        void compte_bloque_par_cinq_echecs_simultanes() {
+            ConnexionRequest mauvaise = new ConnexionRequest(ALICE, MAUVAIS_MOT_DE_PASSE);
+
+            try (ExecutorService executeur = Executors.newFixedThreadPool(5)) {
+                for (int i = 0; i < 5; i++) {
+                    executeur.submit(() -> utilisateurService.authentifier(mauvaise));
+                }
+            }
+
             assertThat(utilisateurRepository.findByEmail(ALICE).orElseThrow().isAutorise())
                     .isFalse();
         }
