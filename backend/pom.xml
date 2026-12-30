@@ -154,7 +154,7 @@
 
 	<build>
 		<plugins>
-			<!-- Compilation : active Lombok, qui doit être déclaré explicitement depuis Java 23 -->
+			<!-- Compilation : active Lombok, à déclarer explicitement depuis Java 23, et NullAway, exécuté par Error Prone -->
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-compiler-plugin</artifactId>
