@@ -18,7 +18,7 @@ import com.github.lemeuralex.prediction_depenses.mouvement.MouvementService;
 import com.github.lemeuralex.prediction_depenses.mouvement.Recurrence;
 import com.github.lemeuralex.prediction_depenses.mouvement.Sens;
 
-/** Le calcul lui-même est testé dans {@link CalculBudgetTest}. */
+/** Le calcul lui-même est testé dans {@code CalculBudgetTest}. */
 class BudgetServiceTest {
 
     private final MouvementService mouvementService = mock(MouvementService.class);

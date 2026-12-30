@@ -1,4 +1,4 @@
-package com.github.lemeuralex.prediction_depenses.budget;
+package com.github.lemeuralex.prediction_depenses.budget.internal;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -6,18 +6,20 @@ import java.time.YearMonth;
 import java.util.List;
 import java.util.function.Predicate;
 
+import com.github.lemeuralex.prediction_depenses.budget.BudgetMensuel;
+import com.github.lemeuralex.prediction_depenses.budget.Repartition;
 import com.github.lemeuralex.prediction_depenses.mouvement.Categorie;
 import com.github.lemeuralex.prediction_depenses.mouvement.MouvementResponse;
 import com.github.lemeuralex.prediction_depenses.mouvement.Sens;
 
 /** Calculs du budget selon la règle 50/30/20 : fonctions pures, sans Spring ni accès aux données. */
-final class CalculBudget {
+public final class CalculBudget {
 
     private CalculBudget() {
     }
 
     /** @param mouvements mouvements du mois, déjà filtrés */
-    static BudgetMensuel calculateBudgetMensuel(YearMonth mois, List<MouvementResponse> mouvements) {
+    public static BudgetMensuel calculateBudgetMensuel(YearMonth mois, List<MouvementResponse> mouvements) {
         BigDecimal revenus = sum(mouvements, mouvement -> mouvement.sens() == Sens.ENTREE);
         Repartition cible = calculateRepartition(revenus);
         Repartition reel = new Repartition(
