@@ -1,5 +1,11 @@
 package com.github.lemeuralex.prediction_depenses.prediction.internal;
 
+import com.github.lemeuralex.prediction_depenses.mouvement.Categorie;
+import com.github.lemeuralex.prediction_depenses.mouvement.MouvementResponse;
+import com.github.lemeuralex.prediction_depenses.mouvement.Recurrence;
+import com.github.lemeuralex.prediction_depenses.mouvement.Sens;
+import com.github.lemeuralex.prediction_depenses.prediction.MoyenneGlissante;
+import com.github.lemeuralex.prediction_depenses.prediction.Tendance;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.YearMonth;
@@ -8,13 +14,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Gatherers;
 import java.util.stream.Stream;
-
-import com.github.lemeuralex.prediction_depenses.mouvement.Categorie;
-import com.github.lemeuralex.prediction_depenses.mouvement.MouvementResponse;
-import com.github.lemeuralex.prediction_depenses.mouvement.Recurrence;
-import com.github.lemeuralex.prediction_depenses.mouvement.Sens;
-import com.github.lemeuralex.prediction_depenses.prediction.MoyenneGlissante;
-import com.github.lemeuralex.prediction_depenses.prediction.Tendance;
 
 /**
  * Calculs de la prédiction : fonctions pures, sans Spring ni accès aux données.
@@ -25,8 +24,7 @@ public final class CalculPrediction {
     private static final int MOIS_HISTORIQUE = 6;
     private static final int MOIS_PAR_FENETRE = 3;
 
-    private CalculPrediction() {
-    }
+    private CalculPrediction() {}
 
     /** Mois précédant le mois prédit pris en compte dans la tendance, du plus ancien au plus récent. */
     public static List<YearMonth> getMoisHistorique(YearMonth mois) {
@@ -36,21 +34,22 @@ public final class CalculPrediction {
     }
 
     /** @param mouvementsParMois mouvements du mois prédit et des mois d'historique ; un mois absent est vide */
-    public static Prevision calculatePrevision(YearMonth mois, Map<YearMonth, List<MouvementResponse>> mouvementsParMois) {
+    public static Prevision calculatePrevision(
+            YearMonth mois, Map<YearMonth, List<MouvementResponse>> mouvementsParMois) {
         List<Tendance> tendances = Arrays.stream(Categorie.values())
                 .map(categorie -> calculateTendance(mois, categorie, mouvementsParMois))
                 .toList();
 
         Stream<MouvementResponse> fixes = mouvementsParMois.getOrDefault(mois, List.of()).stream()
                 .filter(mouvement -> mouvement.recurrence() == Recurrence.FIXE);
-        Stream<MouvementResponse> ponctuelsPrevus = tendances.stream()
-                .map(tendance -> createPonctuelPrevu(mois, tendance));
+        Stream<MouvementResponse> ponctuelsPrevus =
+                tendances.stream().map(tendance -> createPonctuelPrevu(mois, tendance));
 
         return new Prevision(Stream.concat(fixes, ponctuelsPrevus).toList(), tendances);
     }
 
-    private static Tendance calculateTendance(YearMonth mois, Categorie categorie,
-            Map<YearMonth, List<MouvementResponse>> mouvementsParMois) {
+    private static Tendance calculateTendance(
+            YearMonth mois, Categorie categorie, Map<YearMonth, List<MouvementResponse>> mouvementsParMois) {
         List<MoyenneGlissante> moyennes = getMoisHistorique(mois).stream()
                 .gather(Gatherers.windowSliding(MOIS_PAR_FENETRE))
                 .map(fenetre -> calculateMoyenne(fenetre, categorie, mouvementsParMois))
@@ -58,8 +57,8 @@ public final class CalculPrediction {
         return new Tendance(Sens.DEPENSE, categorie, moyennes);
     }
 
-    private static MoyenneGlissante calculateMoyenne(List<YearMonth> fenetre, Categorie categorie,
-            Map<YearMonth, List<MouvementResponse>> mouvementsParMois) {
+    private static MoyenneGlissante calculateMoyenne(
+            List<YearMonth> fenetre, Categorie categorie, Map<YearMonth, List<MouvementResponse>> mouvementsParMois) {
         BigDecimal total = fenetre.stream()
                 .flatMap(mois -> mouvementsParMois.getOrDefault(mois, List.of()).stream())
                 .filter(mouvement -> mouvement.recurrence() == Recurrence.PONCTUEL
@@ -74,7 +73,14 @@ public final class CalculPrediction {
 
     /** La dernière fenêtre de la tendance couvre exactement les mois qui précèdent le mois prédit. */
     private static MouvementResponse createPonctuelPrevu(YearMonth mois, Tendance tendance) {
-        return new MouvementResponse(null, "Prévision", tendance.moyennes().getLast().montant(), tendance.sens(),
-                Recurrence.PONCTUEL, tendance.categorie(), mois.atDay(1), null);
+        return new MouvementResponse(
+                null,
+                "Prévision",
+                tendance.moyennes().getLast().montant(),
+                tendance.sens(),
+                Recurrence.PONCTUEL,
+                tendance.categorie(),
+                mois.atDay(1),
+                null);
     }
 }

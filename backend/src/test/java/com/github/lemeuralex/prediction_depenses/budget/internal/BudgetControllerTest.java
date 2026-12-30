@@ -8,10 +8,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.github.lemeuralex.prediction_depenses.budget.BudgetMensuel;
+import com.github.lemeuralex.prediction_depenses.budget.BudgetService;
+import com.github.lemeuralex.prediction_depenses.budget.Repartition;
 import java.math.BigDecimal;
 import java.time.YearMonth;
 import java.util.List;
-
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -22,10 +24,6 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.MockMvc;
-
-import com.github.lemeuralex.prediction_depenses.budget.BudgetMensuel;
-import com.github.lemeuralex.prediction_depenses.budget.BudgetService;
-import com.github.lemeuralex.prediction_depenses.budget.Repartition;
 
 @WebMvcTest(BudgetController.class)
 class BudgetControllerTest {
@@ -42,13 +40,14 @@ class BudgetControllerTest {
         @Test
         void mois_valide() throws Exception {
             YearMonth mois = YearMonth.of(2026, 12);
-            given(budgetService.getBudgetMensuel(mois)).willReturn(new BudgetMensuel(
-                    mois,
-                    new BigDecimal("2000.00"),
-                    repartition("1000.00", "600.00", "400.00"),
-                    repartition("650.00", "45.00", "200.00"),
-                    repartition("350.00", "555.00", "200.00"),
-                    new BigDecimal("1105.00")));
+            given(budgetService.getBudgetMensuel(mois))
+                    .willReturn(new BudgetMensuel(
+                            mois,
+                            new BigDecimal("2000.00"),
+                            repartition("1000.00", "600.00", "400.00"),
+                            repartition("650.00", "45.00", "200.00"),
+                            repartition("350.00", "555.00", "200.00"),
+                            new BigDecimal("1105.00")));
 
             // Comparaison stricte : aucun champ en plus ni en moins
             mockMvc.perform(get("/api/budget/2026-12"))
@@ -66,22 +65,22 @@ class BudgetControllerTest {
         }
 
         @ParameterizedTest
-        @ValueSource(strings = { "2000-01", "2100-12" })
+        @ValueSource(strings = {"2000-01", "2100-12"})
         void mois_limite(String mois) throws Exception {
-            mockMvc.perform(get("/api/budget/{mois}", mois))
-                    .andExpect(status().isOk());
+            mockMvc.perform(get("/api/budget/{mois}", mois)).andExpect(status().isOk());
 
             verify(budgetService).getBudgetMensuel(YearMonth.parse(mois));
         }
 
         @Test
         void historique_valide() throws Exception {
-            given(budgetService.getHistorique(YearMonth.of(2026, 12), 2)).willReturn(List.of(
-                    budget(YearMonth.of(2026, 11)),
-                    budget(YearMonth.of(2026, 12))));
+            given(budgetService.getHistorique(YearMonth.of(2026, 12), 2))
+                    .willReturn(List.of(budget(YearMonth.of(2026, 11)), budget(YearMonth.of(2026, 12))));
 
             // Comparaison stricte : ordre des mois compris
-            mockMvc.perform(get("/api/budget/historique").param("jusqua", "2026-12").param("nombreMois", "2"))
+            mockMvc.perform(get("/api/budget/historique")
+                            .param("jusqua", "2026-12")
+                            .param("nombreMois", "2"))
                     .andExpect(status().isOk())
                     .andExpect(content().json("""
                             [
@@ -114,18 +113,18 @@ class BudgetControllerTest {
         }
 
         @ParameterizedTest
-        @ValueSource(ints = { 1, 24 })
+        @ValueSource(ints = {1, 24})
         void historique_nombre_mois_limite(int nombreMois) throws Exception {
             mockMvc.perform(get("/api/budget/historique")
-                    .param("jusqua", "2026-12")
-                    .param("nombreMois", String.valueOf(nombreMois)))
+                            .param("jusqua", "2026-12")
+                            .param("nombreMois", String.valueOf(nombreMois)))
                     .andExpect(status().isOk());
 
             verify(budgetService).getHistorique(YearMonth.of(2026, 12), nombreMois);
         }
 
         @ParameterizedTest
-        @ValueSource(strings = { "2000-01", "2100-12" })
+        @ValueSource(strings = {"2000-01", "2100-12"})
         void historique_jusqua_limite(String jusqua) throws Exception {
             mockMvc.perform(get("/api/budget/historique").param("jusqua", jusqua))
                     .andExpect(status().isOk());
@@ -138,7 +137,7 @@ class BudgetControllerTest {
     class Refuse {
 
         @ParameterizedTest
-        @ValueSource(strings = { "1999-12", "2101-01", "+999999999-01" })
+        @ValueSource(strings = {"1999-12", "2101-01", "+999999999-01"})
         void mois_hors_plage(String mois) throws Exception {
             mockMvc.perform(get("/api/budget/{mois}", mois))
                     .andExpect(status().isBadRequest())
@@ -151,7 +150,7 @@ class BudgetControllerTest {
         }
 
         @ParameterizedTest
-        @ValueSource(strings = { "2026-13", "abc" })
+        @ValueSource(strings = {"2026-13", "abc"})
         void mois_invalide(String mois) throws Exception {
             mockMvc.perform(get("/api/budget/{mois}", mois))
                     .andExpect(status().isBadRequest())
@@ -164,9 +163,11 @@ class BudgetControllerTest {
         }
 
         @ParameterizedTest
-        @ValueSource(strings = { "0", "25" })
+        @ValueSource(strings = {"0", "25"})
         void historique_nombre_mois_hors_plage(String nombreMois) throws Exception {
-            mockMvc.perform(get("/api/budget/historique").param("jusqua", "2026-12").param("nombreMois", nombreMois))
+            mockMvc.perform(get("/api/budget/historique")
+                            .param("jusqua", "2026-12")
+                            .param("nombreMois", nombreMois))
                     .andExpect(status().isBadRequest())
                     .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
                     .andExpect(jsonPath("$.erreurs.length()").value(1))
@@ -177,9 +178,11 @@ class BudgetControllerTest {
         }
 
         @ParameterizedTest
-        @ValueSource(strings = { "abc" })
+        @ValueSource(strings = {"abc"})
         void historique_nombre_mois_invalide(String nombreMois) throws Exception {
-            mockMvc.perform(get("/api/budget/historique").param("jusqua", "2026-12").param("nombreMois", nombreMois))
+            mockMvc.perform(get("/api/budget/historique")
+                            .param("jusqua", "2026-12")
+                            .param("nombreMois", nombreMois))
                     .andExpect(status().isBadRequest())
                     .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
                     .andExpect(jsonPath("$.erreurs.length()").value(1))
@@ -202,7 +205,7 @@ class BudgetControllerTest {
         }
 
         @ParameterizedTest
-        @ValueSource(strings = { "1999-12", "2101-01" })
+        @ValueSource(strings = {"1999-12", "2101-01"})
         void historique_jusqua_hors_plage(String jusqua) throws Exception {
             mockMvc.perform(get("/api/budget/historique").param("jusqua", jusqua))
                     .andExpect(status().isBadRequest())
@@ -215,7 +218,7 @@ class BudgetControllerTest {
         }
 
         @ParameterizedTest
-        @ValueSource(strings = { "2026-13", "abc" })
+        @ValueSource(strings = {"2026-13", "abc"})
         void historique_jusqua_invalide(String jusqua) throws Exception {
             mockMvc.perform(get("/api/budget/historique").param("jusqua", jusqua))
                     .andExpect(status().isBadRequest())

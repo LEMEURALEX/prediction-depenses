@@ -8,31 +8,47 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
+import com.github.lemeuralex.prediction_depenses.mouvement.internal.Mouvement;
+import com.github.lemeuralex.prediction_depenses.mouvement.internal.MouvementRepository;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
 import java.util.Optional;
-
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
-import com.github.lemeuralex.prediction_depenses.mouvement.internal.Mouvement;
-import com.github.lemeuralex.prediction_depenses.mouvement.internal.MouvementRepository;
-
 class MouvementServiceTest {
 
-    private static final MouvementRequest MODIFICATION = new MouvementRequest("Prime", new BigDecimal("300.00"),
-            Sens.ENTREE, Recurrence.PONCTUEL, null, LocalDate.of(2026, 12, 20), null);
+    private static final MouvementRequest MODIFICATION = new MouvementRequest(
+            "Prime",
+            new BigDecimal("300.00"),
+            Sens.ENTREE,
+            Recurrence.PONCTUEL,
+            null,
+            LocalDate.of(2026, 12, 20),
+            null);
     private static final LocalDate DATE_FIN = LocalDate.of(2027, 6, 30);
-    private static final MouvementRequest AVEC_DATE_FIN = new MouvementRequest("Loyer", new BigDecimal("650.00"),
-            Sens.DEPENSE, Recurrence.FIXE, Categorie.BESOIN, LocalDate.of(2026, 12, 5), DATE_FIN);
+    private static final MouvementRequest AVEC_DATE_FIN = new MouvementRequest(
+            "Loyer",
+            new BigDecimal("650.00"),
+            Sens.DEPENSE,
+            Recurrence.FIXE,
+            Categorie.BESOIN,
+            LocalDate.of(2026, 12, 5),
+            DATE_FIN);
 
     private final MouvementRepository repository = mock(MouvementRepository.class);
     private final MouvementService service = new MouvementService(repository);
-    private final Mouvement mouvement = new Mouvement("Loyer", new BigDecimal("650.00"),
-            Sens.DEPENSE, Recurrence.FIXE, Categorie.BESOIN, LocalDate.of(2026, 12, 5), null);
+    private final Mouvement mouvement = new Mouvement(
+            "Loyer",
+            new BigDecimal("650.00"),
+            Sens.DEPENSE,
+            Recurrence.FIXE,
+            Categorie.BESOIN,
+            LocalDate.of(2026, 12, 5),
+            null);
 
     @Nested
     class Create {
@@ -42,9 +58,14 @@ class MouvementServiceTest {
 
             @Test
             void mouvement_valide() {
-                MouvementResponse response = service.createMouvement(new MouvementRequest("Loyer",
-                        new BigDecimal("650.00"), Sens.DEPENSE, Recurrence.FIXE, Categorie.BESOIN,
-                        LocalDate.of(2026, 12, 5), null));
+                MouvementResponse response = service.createMouvement(new MouvementRequest(
+                        "Loyer",
+                        new BigDecimal("650.00"),
+                        Sens.DEPENSE,
+                        Recurrence.FIXE,
+                        Categorie.BESOIN,
+                        LocalDate.of(2026, 12, 5),
+                        null));
 
                 ArgumentCaptor<Mouvement> enregistre = ArgumentCaptor.forClass(Mouvement.class);
                 verify(repository).save(enregistre.capture());
@@ -112,8 +133,16 @@ class MouvementServiceTest {
 
                 MouvementResponse response = service.updateMouvement(1L, MODIFICATION);
 
-                assertThat(response).isEqualTo(new MouvementResponse(null, "Prime", new BigDecimal("300.00"),
-                        Sens.ENTREE, Recurrence.PONCTUEL, null, LocalDate.of(2026, 12, 20), null));
+                assertThat(response)
+                        .isEqualTo(new MouvementResponse(
+                                null,
+                                "Prime",
+                                new BigDecimal("300.00"),
+                                Sens.ENTREE,
+                                Recurrence.PONCTUEL,
+                                null,
+                                LocalDate.of(2026, 12, 20),
+                                null));
                 assertThat(MouvementResponse.from(mouvement)).isEqualTo(response);
                 verify(repository, never()).save(any());
             }

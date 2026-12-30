@@ -5,6 +5,7 @@ Application de budget selon la règle 50/30/20 (besoins / envies / épargne).
 ## Commandes
 - Base locale : `docker compose up -d` (identifiants dans `.env`, voir `.env.example`).
 - Build + tests : `cd backend && ./mvnw -q verify` (Docker requis : Testcontainers, sortie réduite aux erreurs).
+- Avant chaque commit : cd backend && ./mvnw spotless:apply.
 
 ## Stack
 Java 25, Spring Boot 4.2, Maven, PostgreSQL 18, Flyway, JUnit 5, AssertJ, Testcontainers.

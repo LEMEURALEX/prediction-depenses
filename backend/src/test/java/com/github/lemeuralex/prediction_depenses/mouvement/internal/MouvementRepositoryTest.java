@@ -3,9 +3,13 @@ package com.github.lemeuralex.prediction_depenses.mouvement.internal;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.github.lemeuralex.prediction_depenses.TestcontainersConfiguration;
+import com.github.lemeuralex.prediction_depenses.mouvement.Categorie;
+import com.github.lemeuralex.prediction_depenses.mouvement.Recurrence;
+import com.github.lemeuralex.prediction_depenses.mouvement.Sens;
+import jakarta.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.time.LocalDate;
-
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -14,13 +18,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
-
-import com.github.lemeuralex.prediction_depenses.TestcontainersConfiguration;
-import com.github.lemeuralex.prediction_depenses.mouvement.Categorie;
-import com.github.lemeuralex.prediction_depenses.mouvement.Recurrence;
-import com.github.lemeuralex.prediction_depenses.mouvement.Sens;
-
-import jakarta.persistence.EntityManager;
 
 @DataJpaTest
 @Import(TestcontainersConfiguration.class)
@@ -165,8 +162,8 @@ class MouvementRepositoryTest {
     }
 
     private Mouvement creerMouvementAvecDateFin(Recurrence recurrence, LocalDate dateFin) {
-        return new Mouvement("Courses", new BigDecimal("100.50"), Sens.DEPENSE, recurrence, Categorie.BESOIN,
-                DATE, dateFin);
+        return new Mouvement(
+                "Courses", new BigDecimal("100.50"), Sens.DEPENSE, recurrence, Categorie.BESOIN, DATE, dateFin);
     }
 
     private Mouvement enregistrerEtRelire(Mouvement mouvement) {

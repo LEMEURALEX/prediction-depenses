@@ -1,8 +1,9 @@
 package com.github.lemeuralex.prediction_depenses.commun.internal;
 
+import com.github.lemeuralex.prediction_depenses.commun.RessourceIntrouvableException;
 import java.util.List;
 import java.util.stream.Stream;
-
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.TypeMismatchException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -19,10 +20,6 @@ import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
-
-import com.github.lemeuralex.prediction_depenses.commun.RessourceIntrouvableException;
-
-import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 @RestControllerAdvice
@@ -61,13 +58,15 @@ public class GestionnaireErreurs extends ResponseEntityExceptionHandler {
     }
 
     @Override
-    protected ResponseEntity<Object> handleMethodArgumentNotValid(MethodArgumentNotValidException exception,
-            HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+    protected ResponseEntity<Object> handleMethodArgumentNotValid(
+            MethodArgumentNotValidException exception, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         List<ErreurChamp> erreurs = exception.getBindingResult().getFieldErrors().stream()
                 .map(ErreurChamp::from)
                 .toList();
         // Champs uniquement : les valeurs saisies ne doivent pas finir dans les logs
-        log.debug("Requête invalide, champs en erreur : {}", erreurs.stream().map(ErreurChamp::champ).toList());
+        log.debug(
+                "Requête invalide, champs en erreur : {}",
+                erreurs.stream().map(ErreurChamp::champ).toList());
 
         ProblemDetail probleme = exception.getBody();
         probleme.setProperty("erreurs", erreurs);
@@ -76,12 +75,17 @@ public class GestionnaireErreurs extends ResponseEntityExceptionHandler {
 
     /** Contrainte non respectée sur un paramètre de controller, et non sur le corps de la requête. */
     @Override
-    protected ResponseEntity<Object> handleHandlerMethodValidationException(HandlerMethodValidationException exception,
-            HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+    protected ResponseEntity<Object> handleHandlerMethodValidationException(
+            HandlerMethodValidationException exception,
+            HttpHeaders headers,
+            HttpStatusCode status,
+            WebRequest request) {
         List<ErreurChamp> erreurs = exception.getParameterValidationResults().stream()
                 .flatMap(ErreurChamp::from)
                 .toList();
-        log.debug("Requête invalide, paramètres en erreur : {}", erreurs.stream().map(ErreurChamp::champ).toList());
+        log.debug(
+                "Requête invalide, paramètres en erreur : {}",
+                erreurs.stream().map(ErreurChamp::champ).toList());
 
         ProblemDetail probleme = exception.getBody();
         probleme.setProperty("erreurs", erreurs);
@@ -92,23 +96,26 @@ public class GestionnaireErreurs extends ResponseEntityExceptionHandler {
     @Override
     protected ResponseEntity<Object> handleMissingServletRequestParameter(
             MissingServletRequestParameterException exception,
-            HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+            HttpHeaders headers,
+            HttpStatusCode status,
+            WebRequest request) {
         log.debug("Requête invalide, paramètre absent : {}", exception.getParameterName());
 
         ProblemDetail probleme = exception.getBody();
-        probleme.setProperty("erreurs",
-                List.of(new ErreurChamp(exception.getParameterName(), "paramètre obligatoire")));
+        probleme.setProperty(
+                "erreurs", List.of(new ErreurChamp(exception.getParameterName(), "paramètre obligatoire")));
         return handleExceptionInternal(exception, probleme, headers, status, request);
     }
 
     /** Paramètre d'URL impossible à convertir dans le type attendu. */
     @Override
-    protected ResponseEntity<Object> handleTypeMismatch(TypeMismatchException exception,
-            HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+    protected ResponseEntity<Object> handleTypeMismatch(
+            TypeMismatchException exception, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         ResponseEntity<Object> reponse = super.handleTypeMismatch(exception, headers, status, request);
 
         if (exception instanceof MethodArgumentTypeMismatchException parametre
-                && reponse != null && reponse.getBody() instanceof ProblemDetail probleme) {
+                && reponse != null
+                && reponse.getBody() instanceof ProblemDetail probleme) {
             log.debug("Requête invalide, paramètre illisible : {}", parametre.getName());
             probleme.setProperty("erreurs", List.of(new ErreurChamp(parametre.getName(), "valeur illisible")));
         }

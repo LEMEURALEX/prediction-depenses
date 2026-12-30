@@ -1,22 +1,19 @@
 package com.github.lemeuralex.prediction_depenses.prediction;
 
-import java.time.YearMonth;
-import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
-
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import com.github.lemeuralex.prediction_depenses.budget.BudgetMensuel;
 import com.github.lemeuralex.prediction_depenses.budget.BudgetService;
 import com.github.lemeuralex.prediction_depenses.mouvement.MouvementResponse;
 import com.github.lemeuralex.prediction_depenses.mouvement.MouvementService;
 import com.github.lemeuralex.prediction_depenses.prediction.internal.CalculPrediction;
 import com.github.lemeuralex.prediction_depenses.prediction.internal.Prevision;
-
+import java.time.YearMonth;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
@@ -27,8 +24,8 @@ public class PredictionService {
 
     @Transactional(readOnly = true)
     public Prediction getPrediction(YearMonth mois) {
-        Map<YearMonth, List<MouvementResponse>> mouvementsParMois = Stream
-                .concat(CalculPrediction.getMoisHistorique(mois).stream(), Stream.of(mois))
+        Map<YearMonth, List<MouvementResponse>> mouvementsParMois = Stream.concat(
+                        CalculPrediction.getMoisHistorique(mois).stream(), Stream.of(mois))
                 .collect(Collectors.toMap(m -> m, mouvementService::findMouvementsByMois));
 
         Prevision prevision = CalculPrediction.calculatePrevision(mois, mouvementsParMois);

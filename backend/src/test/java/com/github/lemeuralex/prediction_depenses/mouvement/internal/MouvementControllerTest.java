@@ -19,11 +19,17 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.github.lemeuralex.prediction_depenses.mouvement.Categorie;
+import com.github.lemeuralex.prediction_depenses.mouvement.MouvementIntrouvableException;
+import com.github.lemeuralex.prediction_depenses.mouvement.MouvementRequest;
+import com.github.lemeuralex.prediction_depenses.mouvement.MouvementResponse;
+import com.github.lemeuralex.prediction_depenses.mouvement.MouvementService;
+import com.github.lemeuralex.prediction_depenses.mouvement.Recurrence;
+import com.github.lemeuralex.prediction_depenses.mouvement.Sens;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
-
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -35,14 +41,6 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
-
-import com.github.lemeuralex.prediction_depenses.mouvement.Categorie;
-import com.github.lemeuralex.prediction_depenses.mouvement.MouvementIntrouvableException;
-import com.github.lemeuralex.prediction_depenses.mouvement.MouvementRequest;
-import com.github.lemeuralex.prediction_depenses.mouvement.MouvementResponse;
-import com.github.lemeuralex.prediction_depenses.mouvement.MouvementService;
-import com.github.lemeuralex.prediction_depenses.mouvement.Recurrence;
-import com.github.lemeuralex.prediction_depenses.mouvement.Sens;
 
 @WebMvcTest(MouvementController.class)
 class MouvementControllerTest {
@@ -58,15 +56,33 @@ class MouvementControllerTest {
             }
             """;
 
-    private static final MouvementResponse LOYER = new MouvementResponse(1L, "Loyer", new BigDecimal("650.00"),
-            Sens.DEPENSE, Recurrence.FIXE, Categorie.BESOIN, LocalDate.of(2026, 12, 5), null);
+    private static final MouvementResponse LOYER = new MouvementResponse(
+            1L,
+            "Loyer",
+            new BigDecimal("650.00"),
+            Sens.DEPENSE,
+            Recurrence.FIXE,
+            Categorie.BESOIN,
+            LocalDate.of(2026, 12, 5),
+            null);
 
-    private static final MouvementRequest REQUETE_AVEC_DATE_FIN = new MouvementRequest("Loyer",
-            new BigDecimal("650.00"), Sens.DEPENSE, Recurrence.FIXE, Categorie.BESOIN, LocalDate.of(2026, 12, 5),
+    private static final MouvementRequest REQUETE_AVEC_DATE_FIN = new MouvementRequest(
+            "Loyer",
+            new BigDecimal("650.00"),
+            Sens.DEPENSE,
+            Recurrence.FIXE,
+            Categorie.BESOIN,
+            LocalDate.of(2026, 12, 5),
             LocalDate.of(2027, 6, 30));
 
-    private static final MouvementResponse REPONSE_AVEC_DATE_FIN = new MouvementResponse(1L, "Loyer",
-            new BigDecimal("650.00"), Sens.DEPENSE, Recurrence.FIXE, Categorie.BESOIN, LocalDate.of(2026, 12, 5),
+    private static final MouvementResponse REPONSE_AVEC_DATE_FIN = new MouvementResponse(
+            1L,
+            "Loyer",
+            new BigDecimal("650.00"),
+            Sens.DEPENSE,
+            Recurrence.FIXE,
+            Categorie.BESOIN,
+            LocalDate.of(2026, 12, 5),
             LocalDate.of(2027, 6, 30));
 
     @Autowired
@@ -104,8 +120,8 @@ class MouvementControllerTest {
                                 null));
 
                 mockMvc.perform(post("/api/mouvements")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("""
                                 {
                                   "libelle": "Loyer",
                                   "montant": 650.00,
@@ -132,8 +148,8 @@ class MouvementControllerTest {
                 given(mouvementService.createMouvement(REQUETE_AVEC_DATE_FIN)).willReturn(REPONSE_AVEC_DATE_FIN);
 
                 mockMvc.perform(post("/api/mouvements")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(corpsAvecDateFin("FIXE", "2027-06-30")))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(corpsAvecDateFin("FIXE", "2027-06-30")))
                         .andExpect(status().isCreated())
                         .andExpect(jsonPath("$.dateFin").value("2027-06-30"));
             }
@@ -196,8 +212,8 @@ class MouvementControllerTest {
             @Test
             void json_illisible() throws Exception {
                 mockMvc.perform(post("/api/mouvements")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{ \"libelle\": "))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{ \"libelle\": "))
                         .andExpect(status().isBadRequest())
                         .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
             }
@@ -227,7 +243,8 @@ class MouvementControllerTest {
 
             @Test
             void mois_valide() throws Exception {
-                given(mouvementService.findMouvementsByMois(YearMonth.of(2026, 12))).willReturn(List.of(LOYER));
+                given(mouvementService.findMouvementsByMois(YearMonth.of(2026, 12)))
+                        .willReturn(List.of(LOYER));
 
                 mockMvc.perform(get("/api/mouvements?mois=2026-12"))
                         .andExpect(status().isOk())
@@ -238,10 +255,9 @@ class MouvementControllerTest {
             }
 
             @ParameterizedTest
-            @ValueSource(strings = { "2000-01", "2100-12" })
+            @ValueSource(strings = {"2000-01", "2100-12"})
             void mois_limite(String mois) throws Exception {
-                mockMvc.perform(get("/api/mouvements").param("mois", mois))
-                        .andExpect(status().isOk());
+                mockMvc.perform(get("/api/mouvements").param("mois", mois)).andExpect(status().isOk());
 
                 verify(mouvementService).findMouvementsByMois(YearMonth.parse(mois));
             }
@@ -263,7 +279,7 @@ class MouvementControllerTest {
         class Refuse {
 
             @ParameterizedTest
-            @ValueSource(strings = { "1999-12", "2101-01", "+999999999-01" })
+            @ValueSource(strings = {"1999-12", "2101-01", "+999999999-01"})
             void mois_hors_plage(String mois) throws Exception {
                 mockMvc.perform(get("/api/mouvements").param("mois", mois))
                         .andExpect(status().isBadRequest())
@@ -277,7 +293,7 @@ class MouvementControllerTest {
 
             @ParameterizedTest
             // " 999999999-01" : dans une query string, un + non encodé est décodé en espace
-            @ValueSource(strings = { "2026-13", "abc", " 999999999-01" })
+            @ValueSource(strings = {"2026-13", "abc", " 999999999-01"})
             void mois_invalide(String mois) throws Exception {
                 mockMvc.perform(get("/api/mouvements").param("mois", mois))
                         .andExpect(status().isBadRequest())
@@ -349,8 +365,8 @@ class MouvementControllerTest {
                                 null));
 
                 mockMvc.perform(put("/api/mouvements/1")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(CORPS_VALIDE))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(CORPS_VALIDE))
                         .andExpect(status().isOk())
                         .andExpect(jsonPath("$.id").value(1))
                         .andExpect(jsonPath("$.libelle").value("Loyer"))
@@ -365,11 +381,12 @@ class MouvementControllerTest {
 
             @Test
             void fixe_avec_date_fin() throws Exception {
-                given(mouvementService.updateMouvement(1L, REQUETE_AVEC_DATE_FIN)).willReturn(REPONSE_AVEC_DATE_FIN);
+                given(mouvementService.updateMouvement(1L, REQUETE_AVEC_DATE_FIN))
+                        .willReturn(REPONSE_AVEC_DATE_FIN);
 
                 mockMvc.perform(put("/api/mouvements/1")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(corpsAvecDateFin("FIXE", "2027-06-30")))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(corpsAvecDateFin("FIXE", "2027-06-30")))
                         .andExpect(status().isOk())
                         .andExpect(jsonPath("$.dateFin").value("2027-06-30"));
             }
@@ -449,7 +466,9 @@ class MouvementControllerTest {
 
             @Test
             void id_inconnu() throws Exception {
-                willThrow(new MouvementIntrouvableException(42L)).given(mouvementService).deleteMouvement(42L);
+                willThrow(new MouvementIntrouvableException(42L))
+                        .given(mouvementService)
+                        .deleteMouvement(42L);
 
                 verifierIntrouvable(mockMvc.perform(delete("/api/mouvements/42")));
             }
@@ -470,8 +489,7 @@ class MouvementControllerTest {
                 """.formatted(recurrence, dateFin);
     }
 
-    private void verifierIntrouvable
-(ResultActions reponse) throws Exception {
+    private void verifierIntrouvable(ResultActions reponse) throws Exception {
         reponse.andExpect(status().isNotFound())
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.title").value("Mouvement introuvable"))
@@ -479,9 +497,7 @@ class MouvementControllerTest {
     }
 
     private void verifierRefus(MockHttpServletRequestBuilder requete, String corps, String champ) throws Exception {
-        mockMvc.perform(requete
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(corps))
+        mockMvc.perform(requete.contentType(MediaType.APPLICATION_JSON).content(corps))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.erreurs.length()").value(1))

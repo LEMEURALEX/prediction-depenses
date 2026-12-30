@@ -8,10 +8,17 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.github.lemeuralex.prediction_depenses.budget.BudgetMensuel;
+import com.github.lemeuralex.prediction_depenses.budget.Repartition;
+import com.github.lemeuralex.prediction_depenses.mouvement.Categorie;
+import com.github.lemeuralex.prediction_depenses.mouvement.Sens;
+import com.github.lemeuralex.prediction_depenses.prediction.MoyenneGlissante;
+import com.github.lemeuralex.prediction_depenses.prediction.Prediction;
+import com.github.lemeuralex.prediction_depenses.prediction.PredictionService;
+import com.github.lemeuralex.prediction_depenses.prediction.Tendance;
 import java.math.BigDecimal;
 import java.time.YearMonth;
 import java.util.List;
-
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -22,15 +29,6 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.MockMvc;
-
-import com.github.lemeuralex.prediction_depenses.budget.BudgetMensuel;
-import com.github.lemeuralex.prediction_depenses.budget.Repartition;
-import com.github.lemeuralex.prediction_depenses.mouvement.Categorie;
-import com.github.lemeuralex.prediction_depenses.mouvement.Sens;
-import com.github.lemeuralex.prediction_depenses.prediction.MoyenneGlissante;
-import com.github.lemeuralex.prediction_depenses.prediction.Prediction;
-import com.github.lemeuralex.prediction_depenses.prediction.PredictionService;
-import com.github.lemeuralex.prediction_depenses.prediction.Tendance;
 
 @WebMvcTest(PredictionController.class)
 class PredictionControllerTest {
@@ -47,17 +45,21 @@ class PredictionControllerTest {
         @Test
         void mois_valide() throws Exception {
             YearMonth mois = YearMonth.of(2027, 1);
-            given(predictionService.getPrediction(mois)).willReturn(new Prediction(
-                    new BudgetMensuel(
-                            mois,
-                            new BigDecimal("2000.00"),
-                            repartition("1000.00", "600.00", "400.00"),
-                            repartition("650.00", "60.00", "200.00"),
-                            repartition("350.00", "540.00", "200.00"),
-                            new BigDecimal("1090.00")),
-                    List.of(new Tendance(Sens.DEPENSE, Categorie.ENVIE, List.of(
-                            new MoyenneGlissante(YearMonth.of(2026, 11), new BigDecimal("70.00")),
-                            new MoyenneGlissante(YearMonth.of(2026, 12), new BigDecimal("60.00")))))));
+            given(predictionService.getPrediction(mois))
+                    .willReturn(new Prediction(
+                            new BudgetMensuel(
+                                    mois,
+                                    new BigDecimal("2000.00"),
+                                    repartition("1000.00", "600.00", "400.00"),
+                                    repartition("650.00", "60.00", "200.00"),
+                                    repartition("350.00", "540.00", "200.00"),
+                                    new BigDecimal("1090.00")),
+                            List.of(new Tendance(
+                                    Sens.DEPENSE,
+                                    Categorie.ENVIE,
+                                    List.of(
+                                            new MoyenneGlissante(YearMonth.of(2026, 11), new BigDecimal("70.00")),
+                                            new MoyenneGlissante(YearMonth.of(2026, 12), new BigDecimal("60.00")))))));
 
             // Comparaison stricte : aucun champ en plus ni en moins
             mockMvc.perform(get("/api/prediction/2027-01"))
@@ -87,10 +89,9 @@ class PredictionControllerTest {
         }
 
         @ParameterizedTest
-        @ValueSource(strings = { "2000-01", "2100-12" })
+        @ValueSource(strings = {"2000-01", "2100-12"})
         void mois_limite(String mois) throws Exception {
-            mockMvc.perform(get("/api/prediction/{mois}", mois))
-                    .andExpect(status().isOk());
+            mockMvc.perform(get("/api/prediction/{mois}", mois)).andExpect(status().isOk());
 
             verify(predictionService).getPrediction(YearMonth.parse(mois));
         }
@@ -100,7 +101,7 @@ class PredictionControllerTest {
     class Refuse {
 
         @ParameterizedTest
-        @ValueSource(strings = { "1999-12", "2101-01", "+999999999-01" })
+        @ValueSource(strings = {"1999-12", "2101-01", "+999999999-01"})
         void mois_hors_plage(String mois) throws Exception {
             mockMvc.perform(get("/api/prediction/{mois}", mois))
                     .andExpect(status().isBadRequest())
@@ -113,7 +114,7 @@ class PredictionControllerTest {
         }
 
         @ParameterizedTest
-        @ValueSource(strings = { "2027-13", "abc" })
+        @ValueSource(strings = {"2027-13", "abc"})
         void mois_invalide(String mois) throws Exception {
             mockMvc.perform(get("/api/prediction/{mois}", mois))
                     .andExpect(status().isBadRequest())

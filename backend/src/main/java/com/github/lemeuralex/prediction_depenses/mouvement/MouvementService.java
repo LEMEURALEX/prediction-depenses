@@ -1,21 +1,18 @@
 package com.github.lemeuralex.prediction_depenses.mouvement;
 
-import java.time.YearMonth;
-import java.util.List;
-
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import com.github.lemeuralex.prediction_depenses.mouvement.internal.Mouvement;
 import com.github.lemeuralex.prediction_depenses.mouvement.internal.MouvementRepository;
-
+import java.time.YearMonth;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
 public class MouvementService {
 
-    private final  MouvementRepository mouvementRepository;
+    private final MouvementRepository mouvementRepository;
 
     @Transactional
     public MouvementResponse createMouvement(MouvementRequest request) {
@@ -27,11 +24,10 @@ public class MouvementService {
                 request.recurrence(),
                 request.categorie(),
                 request.dateMouvement(),
-                request.dateFin()
-        );
+                request.dateFin());
 
         mouvementRepository.save(mouvement);
-        
+
         return MouvementResponse.from(mouvement);
     }
 
@@ -51,15 +47,15 @@ public class MouvementService {
 
     @Transactional(readOnly = true)
     public MouvementResponse findMouvementById(Long id) {
-        return mouvementRepository.findById(id)
-        .map(MouvementResponse::from)
-        .orElseThrow(() -> new MouvementIntrouvableException(id));
+        return mouvementRepository
+                .findById(id)
+                .map(MouvementResponse::from)
+                .orElseThrow(() -> new MouvementIntrouvableException(id));
     }
 
     @Transactional
     public MouvementResponse updateMouvement(Long id, MouvementRequest request) {
-        Mouvement mouvement = mouvementRepository.findById(id)
-                .orElseThrow(() -> new MouvementIntrouvableException(id));
+        Mouvement mouvement = mouvementRepository.findById(id).orElseThrow(() -> new MouvementIntrouvableException(id));
 
         // Pas de save() : Hibernate enregistre les changements à la fin de la transaction
         mouvement.update(
@@ -69,8 +65,7 @@ public class MouvementService {
                 request.recurrence(),
                 request.categorie(),
                 request.dateMouvement(),
-                request.dateFin()
-        );
+                request.dateFin());
 
         return MouvementResponse.from(mouvement);
     }
@@ -78,8 +73,7 @@ public class MouvementService {
     @Transactional
     public void deleteMouvement(Long id) {
         // deleteById ignore silencieusement un id inconnu
-        Mouvement mouvement = mouvementRepository.findById(id)
-                .orElseThrow(() -> new MouvementIntrouvableException(id));
+        Mouvement mouvement = mouvementRepository.findById(id).orElseThrow(() -> new MouvementIntrouvableException(id));
         mouvementRepository.delete(mouvement);
     }
 }

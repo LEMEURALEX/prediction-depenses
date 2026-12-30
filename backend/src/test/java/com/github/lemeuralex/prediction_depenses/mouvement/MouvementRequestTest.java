@@ -2,18 +2,16 @@ package com.github.lemeuralex.prediction_depenses.mouvement;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import jakarta.validation.Validation;
+import jakarta.validation.Validator;
+import jakarta.validation.ValidatorFactory;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
-
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-
-import jakarta.validation.Validation;
-import jakarta.validation.Validator;
-import jakarta.validation.ValidatorFactory;
 
 class MouvementRequestTest {
 
@@ -54,7 +52,8 @@ class MouvementRequestTest {
 
         @Test
         void fixe_avec_date_fin() {
-            assertThat(champsEnErreur(avecDateFin(Recurrence.FIXE, DATE, LocalDate.of(2027, 6, 30)))).isEmpty();
+            assertThat(champsEnErreur(avecDateFin(Recurrence.FIXE, DATE, LocalDate.of(2027, 6, 30))))
+                    .isEmpty();
         }
 
         @Test
@@ -93,7 +92,8 @@ class MouvementRequestTest {
 
         @Test
         void montant_a_trois_decimales() {
-            assertThat(champsEnErreur(depense("Loyer", new BigDecimal("650.001")))).containsExactly("montant");
+            assertThat(champsEnErreur(depense("Loyer", new BigDecimal("650.001"))))
+                    .containsExactly("montant");
         }
 
         @Test
@@ -103,14 +103,15 @@ class MouvementRequestTest {
 
         @Test
         void recurrence_absente() {
-            assertThat(champsEnErreur(new MouvementRequest(
-                    "Loyer", MONTANT, Sens.DEPENSE, null, Categorie.BESOIN, DATE, null))).containsExactly("recurrence");
+            assertThat(champsEnErreur(
+                            new MouvementRequest("Loyer", MONTANT, Sens.DEPENSE, null, Categorie.BESOIN, DATE, null)))
+                    .containsExactly("recurrence");
         }
 
         @Test
         void date_absente() {
             assertThat(champsEnErreur(new MouvementRequest(
-                    "Loyer", MONTANT, Sens.DEPENSE, Recurrence.FIXE, Categorie.BESOIN, null, null)))
+                            "Loyer", MONTANT, Sens.DEPENSE, Recurrence.FIXE, Categorie.BESOIN, null, null)))
                     .containsExactly("dateMouvement");
         }
 
@@ -121,8 +122,7 @@ class MouvementRequestTest {
 
         @Test
         void entree_avec_categorie() {
-            assertThat(champsEnErreur(mouvement(Sens.ENTREE, Categorie.BESOIN)))
-                    .containsExactly("categorie");
+            assertThat(champsEnErreur(mouvement(Sens.ENTREE, Categorie.BESOIN))).containsExactly("categorie");
         }
 
         @Test
@@ -166,8 +166,8 @@ class MouvementRequestTest {
     }
 
     private MouvementRequest avecDateFin(Recurrence recurrence, LocalDate dateMouvement, LocalDate dateFin) {
-        return new MouvementRequest("Loyer", MONTANT, Sens.DEPENSE, recurrence, Categorie.BESOIN, dateMouvement,
-                dateFin);
+        return new MouvementRequest(
+                "Loyer", MONTANT, Sens.DEPENSE, recurrence, Categorie.BESOIN, dateMouvement, dateFin);
     }
 
     private List<String> champsEnErreur(MouvementRequest request) {

@@ -1,7 +1,6 @@
 package com.github.lemeuralex.prediction_depenses.mouvement.internal;
 
 import com.github.lemeuralex.prediction_depenses.mouvement.MouvementRequest;
-
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
 
