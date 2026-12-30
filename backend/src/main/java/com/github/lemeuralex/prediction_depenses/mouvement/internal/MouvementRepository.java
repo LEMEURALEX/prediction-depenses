@@ -1,4 +1,4 @@
-package com.github.lemeuralex.prediction_depenses.mouvement;
+package com.github.lemeuralex.prediction_depenses.mouvement.internal;
 
 import java.time.LocalDate;
 import java.util.List;

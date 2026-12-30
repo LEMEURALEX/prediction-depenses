@@ -3,6 +3,10 @@ package com.github.lemeuralex.prediction_depenses.mouvement;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
+import com.github.lemeuralex.prediction_depenses.mouvement.internal.CategorieCoherente;
+import com.github.lemeuralex.prediction_depenses.mouvement.internal.DateFinNonAnterieure;
+import com.github.lemeuralex.prediction_depenses.mouvement.internal.DateFinReserveeAuFixe;
+
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;

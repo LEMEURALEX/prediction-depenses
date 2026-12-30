@@ -6,6 +6,7 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.github.lemeuralex.prediction_depenses.budget.internal.CalculBudget;
 import com.github.lemeuralex.prediction_depenses.mouvement.MouvementResponse;
 import com.github.lemeuralex.prediction_depenses.mouvement.MouvementService;
 

@@ -15,6 +15,8 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.github.lemeuralex.prediction_depenses.TestcontainersConfiguration;
+import com.github.lemeuralex.prediction_depenses.mouvement.internal.Mouvement;
+import com.github.lemeuralex.prediction_depenses.mouvement.internal.MouvementRepository;
 
 /**
  * Sans transaction de test : le service ouvre et valide la sienne, comme en production.

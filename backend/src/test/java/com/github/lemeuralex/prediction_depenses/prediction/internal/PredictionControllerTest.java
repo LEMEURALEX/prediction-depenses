@@ -1,4 +1,4 @@
-package com.github.lemeuralex.prediction_depenses.prediction;
+package com.github.lemeuralex.prediction_depenses.prediction.internal;
 
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -25,6 +25,10 @@ import com.github.lemeuralex.prediction_depenses.budget.BudgetMensuel;
 import com.github.lemeuralex.prediction_depenses.budget.Repartition;
 import com.github.lemeuralex.prediction_depenses.mouvement.Categorie;
 import com.github.lemeuralex.prediction_depenses.mouvement.Sens;
+import com.github.lemeuralex.prediction_depenses.prediction.MoyenneGlissante;
+import com.github.lemeuralex.prediction_depenses.prediction.Prediction;
+import com.github.lemeuralex.prediction_depenses.prediction.PredictionService;
+import com.github.lemeuralex.prediction_depenses.prediction.Tendance;
 
 @WebMvcTest(PredictionController.class)
 class PredictionControllerTest {

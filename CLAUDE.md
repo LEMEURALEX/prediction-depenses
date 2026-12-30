@@ -16,6 +16,7 @@ Java 25, Spring Boot 4.2, Maven, PostgreSQL 18, Flyway, JUnit 5, AssertJ, Testco
 - Aucun nom propre à une fonctionnalité (classe, champ, chaîne) dans `commun/`.
 - Les dépendances autorisées sont déclarées dans le `package-info.java` de chaque module et vérifiées par `ArchitectureTest`.
 - Controller (HTTP uniquement) → Service (métier, `@Transactional`) → Repository.
+- Un module n'expose aux autres modules que son service, les types qui figurent dans ses signatures (DTO, records, enums) et ses exceptions métier. `commun/`, sans service, expose ses types partagés. Les autres classes sont placées dans le sous-paquet `internal/` du module.
 
 ## Conventions
 - DTO en records ; conversion via une méthode statique `from(entité)` dans le DTO.

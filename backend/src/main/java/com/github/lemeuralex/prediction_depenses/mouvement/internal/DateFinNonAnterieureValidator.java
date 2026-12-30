@@ -1,17 +1,19 @@
-package com.github.lemeuralex.prediction_depenses.mouvement;
+package com.github.lemeuralex.prediction_depenses.mouvement.internal;
+
+import com.github.lemeuralex.prediction_depenses.mouvement.MouvementRequest;
 
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
 
-public class DateFinReserveeAuFixeValidator implements ConstraintValidator<DateFinReserveeAuFixe, MouvementRequest> {
+public class DateFinNonAnterieureValidator implements ConstraintValidator<DateFinNonAnterieure, MouvementRequest> {
 
     @Override
     public boolean isValid(MouvementRequest request, ConstraintValidatorContext context) {
-        // Récurrence absente : déjà signalée par @NotNull
-        if (request == null || request.dateFin() == null || request.recurrence() == null) {
+        // Date du mouvement absente : déjà signalée par @NotNull
+        if (request == null || request.dateFin() == null || request.dateMouvement() == null) {
             return true;
         }
-        if (request.recurrence() == Recurrence.FIXE) {
+        if (!request.dateFin().isBefore(request.dateMouvement())) {
             return true;
         }
 

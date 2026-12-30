@@ -1,4 +1,4 @@
-package com.github.lemeuralex.prediction_depenses.commun;
+package com.github.lemeuralex.prediction_depenses.commun.internal;
 
 import java.util.List;
 
@@ -13,6 +13,8 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+
+import com.github.lemeuralex.prediction_depenses.commun.RessourceIntrouvableException;
 
 import lombok.extern.slf4j.Slf4j;
 

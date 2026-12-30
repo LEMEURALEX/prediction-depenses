@@ -1,4 +1,4 @@
-package com.github.lemeuralex.prediction_depenses.prediction;
+package com.github.lemeuralex.prediction_depenses.prediction.internal;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -13,12 +13,14 @@ import com.github.lemeuralex.prediction_depenses.mouvement.Categorie;
 import com.github.lemeuralex.prediction_depenses.mouvement.MouvementResponse;
 import com.github.lemeuralex.prediction_depenses.mouvement.Recurrence;
 import com.github.lemeuralex.prediction_depenses.mouvement.Sens;
+import com.github.lemeuralex.prediction_depenses.prediction.MoyenneGlissante;
+import com.github.lemeuralex.prediction_depenses.prediction.Tendance;
 
 /**
  * Calculs de la prédiction : fonctions pures, sans Spring ni accès aux données.
  * Les revenus ponctuels sont exclus par prudence : seuls les revenus fixes sont prévus.
  */
-final class CalculPrediction {
+public final class CalculPrediction {
 
     private static final int MOIS_HISTORIQUE = 6;
     private static final int MOIS_PAR_FENETRE = 3;
@@ -27,14 +29,14 @@ final class CalculPrediction {
     }
 
     /** Mois précédant le mois prédit pris en compte dans la tendance, du plus ancien au plus récent. */
-    static List<YearMonth> getMoisHistorique(YearMonth mois) {
+    public static List<YearMonth> getMoisHistorique(YearMonth mois) {
         return Stream.iterate(mois.minusMonths(MOIS_HISTORIQUE), m -> m.plusMonths(1))
                 .limit(MOIS_HISTORIQUE)
                 .toList();
     }
 
     /** @param mouvementsParMois mouvements du mois prédit et des mois d'historique ; un mois absent est vide */
-    static Prevision calculatePrevision(YearMonth mois, Map<YearMonth, List<MouvementResponse>> mouvementsParMois) {
+    public static Prevision calculatePrevision(YearMonth mois, Map<YearMonth, List<MouvementResponse>> mouvementsParMois) {
         List<Tendance> tendances = Arrays.stream(Categorie.values())
                 .map(categorie -> calculateTendance(mois, categorie, mouvementsParMois))
                 .toList();

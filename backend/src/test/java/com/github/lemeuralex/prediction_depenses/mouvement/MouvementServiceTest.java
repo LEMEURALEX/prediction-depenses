@@ -18,6 +18,9 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+import com.github.lemeuralex.prediction_depenses.mouvement.internal.Mouvement;
+import com.github.lemeuralex.prediction_depenses.mouvement.internal.MouvementRepository;
+
 class MouvementServiceTest {
 
     private static final MouvementRequest MODIFICATION = new MouvementRequest("Prime", new BigDecimal("300.00"),

@@ -1,4 +1,4 @@
-package com.github.lemeuralex.prediction_depenses.prediction;
+package com.github.lemeuralex.prediction_depenses.prediction.internal;
 
 import java.time.YearMonth;
 
@@ -7,6 +7,9 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import com.github.lemeuralex.prediction_depenses.prediction.Prediction;
+import com.github.lemeuralex.prediction_depenses.prediction.PredictionService;
 
 import lombok.RequiredArgsConstructor;
 

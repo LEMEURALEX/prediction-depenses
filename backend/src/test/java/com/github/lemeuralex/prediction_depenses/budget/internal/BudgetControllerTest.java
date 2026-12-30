@@ -1,4 +1,4 @@
-package com.github.lemeuralex.prediction_depenses.budget;
+package com.github.lemeuralex.prediction_depenses.budget.internal;
 
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -19,6 +19,10 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.MockMvc;
+
+import com.github.lemeuralex.prediction_depenses.budget.BudgetMensuel;
+import com.github.lemeuralex.prediction_depenses.budget.BudgetService;
+import com.github.lemeuralex.prediction_depenses.budget.Repartition;
 
 @WebMvcTest(BudgetController.class)
 class BudgetControllerTest {

@@ -1,4 +1,4 @@
-package com.github.lemeuralex.prediction_depenses.mouvement;
+package com.github.lemeuralex.prediction_depenses.mouvement.internal;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -16,6 +16,9 @@ import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
 
 import com.github.lemeuralex.prediction_depenses.TestcontainersConfiguration;
+import com.github.lemeuralex.prediction_depenses.mouvement.Categorie;
+import com.github.lemeuralex.prediction_depenses.mouvement.Recurrence;
+import com.github.lemeuralex.prediction_depenses.mouvement.Sens;
 
 import jakarta.persistence.EntityManager;
 

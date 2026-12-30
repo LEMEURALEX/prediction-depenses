@@ -1,4 +1,4 @@
-package com.github.lemeuralex.prediction_depenses.mouvement;
+package com.github.lemeuralex.prediction_depenses.mouvement.internal;
 
 import java.lang.annotation.Documented;
 import java.lang.annotation.ElementType;
@@ -9,14 +9,14 @@ import java.lang.annotation.Target;
 import jakarta.validation.Constraint;
 import jakarta.validation.Payload;
 
-/** La date de fin est postérieure ou égale à la date du mouvement. */
+/** Seul un mouvement fixe peut avoir une date de fin. */
 @Documented
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
-@Constraint(validatedBy = DateFinNonAnterieureValidator.class)
-public @interface DateFinNonAnterieure {
+@Constraint(validatedBy = DateFinReserveeAuFixeValidator.class)
+public @interface DateFinReserveeAuFixe {
 
-    String message() default "la date de fin ne doit pas être antérieure à la date du mouvement";
+    String message() default "seul un mouvement fixe peut avoir une date de fin";
 
     Class<?>[] groups() default {};
 

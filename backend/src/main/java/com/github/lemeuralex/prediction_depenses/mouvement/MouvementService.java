@@ -6,6 +6,9 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.github.lemeuralex.prediction_depenses.mouvement.internal.Mouvement;
+import com.github.lemeuralex.prediction_depenses.mouvement.internal.MouvementRepository;
+
 import lombok.RequiredArgsConstructor;
 
 @Service

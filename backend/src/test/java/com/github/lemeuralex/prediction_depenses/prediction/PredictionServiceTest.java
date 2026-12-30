@@ -22,7 +22,7 @@ import com.github.lemeuralex.prediction_depenses.mouvement.Recurrence;
 import com.github.lemeuralex.prediction_depenses.mouvement.Sens;
 
 /**
- * Le calcul des mouvements prévus est testé dans {@link CalculPredictionTest}. Le vrai BudgetService est utilisé
+ * Le calcul des mouvements prévus est testé dans {@code CalculPredictionTest}. Le vrai BudgetService est utilisé
  * pour vérifier que le budget porte bien sur ces mouvements.
  */
 class PredictionServiceTest {

@@ -13,7 +13,7 @@ tools: Read, Grep, Glob
   2. périmètre : fichier modifié sans lien avec l'issue ;
   3. tests : valeur `null` utilisée là où une valeur invalide non nulle est attendue, valeur limite non testée, `LocalDate.now()`, structure et nommage non conformes ;
   4. conventions : nommage, DTO en records avec `from(...)`, `private final`, `@Transactional` dans le service, `BigDecimal` ;
-  5. architecture : nom propre à une fonctionnalité dans `commun/`, accès direct au repository d'un autre module ;
+  5. architecture : nom propre à une fonctionnalité dans `commun/`, accès direct au repository d'un autre module, classe hors API placée à la racine d'un module au lieu de `internal/`, ou classe de `internal/` utilisée par un autre module ;
   6. migrations : migration existante modifiée ;
   7. logs : valeur saisie par l'utilisateur dans un log.
 - Classe chaque point selon ces définitions :
