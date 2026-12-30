@@ -12,15 +12,19 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
 
 @DataJpaTest
 @Import(TestcontainersConfiguration.class)
+@ExtendWith(OutputCaptureExtension.class)
 class MouvementRepositoryTest {
 
     private static final LocalDate DATE = LocalDate.of(2026, 1, 15);
@@ -131,11 +135,15 @@ class MouvementRepositoryTest {
         }
 
         @Test
-        void montant_negatif() {
+        void montant_negatif(CapturedOutput logs) {
             Mouvement mouvement = creerMouvement("-10", Sens.DEPENSE, Recurrence.PONCTUEL, Categorie.BESOIN);
 
             assertThatThrownBy(() -> mouvementRepository.saveAndFlush(mouvement))
-                    .isInstanceOf(DataIntegrityViolationException.class);
+                    .isInstanceOf(DataIntegrityViolationException.class)
+                    // Le message contient bien la ligne : son absence des logs vient de la configuration
+                    .hasMessageContaining("Failing row contains");
+
+            assertThat(logs).doesNotContain("Failing row contains");
         }
 
         @Test
