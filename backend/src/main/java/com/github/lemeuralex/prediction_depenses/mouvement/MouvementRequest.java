@@ -10,6 +10,7 @@ import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import org.jspecify.annotations.Nullable;
 
 @CategorieCoherente
 @DateFinReserveeAuFixe
@@ -29,9 +30,9 @@ public record MouvementRequest(
 
         @NotNull(message = "le sens est obligatoire") Sens sens,
         @NotNull(message = "la récurrence est obligatoire") Recurrence recurrence,
-        Categorie categorie,
+        @Nullable Categorie categorie,
 
         @NotNull(message = "la date du mouvement est obligatoire")
         LocalDate dateMouvement,
 
-        LocalDate dateFin) {}
+        @Nullable LocalDate dateFin) {}
