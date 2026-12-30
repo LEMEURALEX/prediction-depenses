@@ -49,12 +49,14 @@ class EssaisMotDePasseTest {
 
     @BeforeEach
     void preparer() {
+        // Compteurs partagés avec les autres classes de test, qui peuvent y laisser des essais
+        limiteEssais.reinitialiser(ALICE);
+        limiteEssais.reinitialiser(INCONNU);
         utilisateurService.createUtilisateur(new UtilisateurRequest(ALICE, MOT_DE_PASSE));
     }
 
     @AfterEach
     void nettoyer() {
-        // Compteurs partagés avec les autres classes de test, comme la base
         limiteEssais.reinitialiser(ALICE);
         limiteEssais.reinitialiser(INCONNU);
         utilisateurRepository.findByEmail(ALICE).ifPresent(utilisateurRepository::delete);
