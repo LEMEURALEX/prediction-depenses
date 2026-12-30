@@ -83,10 +83,15 @@
 		</dependency>
 
 		<!-- ==================== Sécurité ==================== -->
-		<!-- Empreinte BCrypt des mots de passe, sans le reste de Spring Security (aucun endpoint protégé) -->
+		<!-- Protection de l'API (chaîne de filtres, CSRF) et empreinte BCrypt des mots de passe -->
 		<dependency>
-			<groupId>org.springframework.security</groupId>
-			<artifactId>spring-security-crypto</artifactId>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-security</artifactId>
+		</dependency>
+		<!-- Création et vérification des JWT -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-security-oauth2-resource-server</artifactId>
 		</dependency>
 
 		<!-- ==================== Architecture ==================== -->
@@ -120,6 +125,12 @@
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-webmvc-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<!-- MockMvc avec la chaîne de filtres de sécurité -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-security-test</artifactId>
 			<scope>test</scope>
 		</dependency>
 		<!-- Tests des repositories (@DataJpaTest) -->

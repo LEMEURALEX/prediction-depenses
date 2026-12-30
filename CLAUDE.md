@@ -9,7 +9,7 @@ Application de budget selon la règle 50/30/20 (besoins / envies / épargne).
 - Tests de mutation (à la main, hors CI) : `cd backend && ./mvnw test-compile org.pitest:pitest-maven:mutationCoverage`, rapport dans `backend/target/pit-reports/index.html`.
 
 ## Stack
-Java 25, Spring Boot 4.2, Maven, PostgreSQL 18, Flyway, JUnit 6, AssertJ, Testcontainers, JSpecify + NullAway.
+Java 25, Spring Boot 4.2, Spring Security (JWT dans un cookie, CSRF), Maven, PostgreSQL 18, Flyway, JUnit 6, AssertJ, Testcontainers, JSpecify + NullAway.
 
 ## Architecture
 - Un paquet par fonctionnalité : `utilisateur/`, `mouvement/`, `budget/`, `prediction/`, `commun/`.
@@ -27,7 +27,7 @@ Java 25, Spring Boot 4.2, Maven, PostgreSQL 18, Flyway, JUnit 6, AssertJ, Testco
 - Null : tout est non nul par défaut, `@Nullable` (JSpecify) signale les exceptions. Chaque paquet, `internal/` compris, a un `package-info.java` en `@NullMarked` ; NullAway le vérifie à la compilation du code principal.
 - Argent : `BigDecimal`, arrondi `HALF_EVEN`, jamais `double`.
 - Enums JPA : `@Enumerated(EnumType.STRING)`.
-- Nommage : verbes en anglais, vocabulaire métier en français (`createMouvement`, `updateMouvement`, `Mouvement.update(...)`). Les noms de tests sont des cas en français, sans article.
+- Nommage : verbes en anglais pour les opérations génériques (`create`, `update`, `delete`, `get`, `find`…), français pour tout le reste, code principal et tests compris (`createMouvement`, `Mouvement.update(...)`, `calculerEmpreinte`, `verifierRefus`). Les noms de tests sont des cas en français, sans article.
 
 ## Base de données
 - Schéma géré uniquement par Flyway (`ddl-auto=validate`).

@@ -22,8 +22,12 @@ public record UtilisateurRequest(
     public UtilisateurRequest {
         // Email absent du JSON : signalé ensuite par @NotBlank
         if (email != null) {
-            email = email.strip().toLowerCase(Locale.ROOT);
+            email = normaliserEmail(email);
         }
+    }
+
+    static String normaliserEmail(String email) {
+        return email.strip().toLowerCase(Locale.ROOT);
     }
 
     /** Sans aucune valeur saisie, au cas où la requête serait écrite dans un log. */

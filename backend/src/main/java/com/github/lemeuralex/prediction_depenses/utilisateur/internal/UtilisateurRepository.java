@@ -1,5 +1,9 @@
 package com.github.lemeuralex.prediction_depenses.utilisateur.internal;
 
+import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 
-public interface UtilisateurRepository extends JpaRepository<Utilisateur, Long> {}
+public interface UtilisateurRepository extends JpaRepository<Utilisateur, Long> {
+
+    Optional<Utilisateur> findByEmail(String email);
+}

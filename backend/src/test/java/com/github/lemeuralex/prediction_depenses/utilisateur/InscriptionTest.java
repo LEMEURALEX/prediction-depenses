@@ -1,5 +1,6 @@
 package com.github.lemeuralex.prediction_depenses.utilisateur;
 
+import static com.github.lemeuralex.prediction_depenses.JetonCsrf.jetonCsrf;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsStringIgnoringCase;
 import static org.hamcrest.Matchers.not;
@@ -10,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.github.lemeuralex.prediction_depenses.TestcontainersConfiguration;
 import com.github.lemeuralex.prediction_depenses.utilisateur.internal.Utilisateur;
 import com.github.lemeuralex.prediction_depenses.utilisateur.internal.UtilisateurRepository;
+import jakarta.servlet.http.Cookie;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -28,6 +30,7 @@ import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 /**
  * De la requête HTTP à la base : l'erreur SQL et les logs sont ceux de l'application, rien n'est simulé.
@@ -81,10 +84,27 @@ class InscriptionTest {
                     .isTrue();
             verifierAucuneFuite(logs);
         }
+
+        @Test
+        void cookie_invalide_deja_present() throws Exception {
+            mockMvc.perform(inscription("alice@exemple.fr", MOT_DE_PASSE)
+                            .cookie(new Cookie("JETON", "invalide"))
+                            .with(jetonCsrf(mockMvc)))
+                    .andExpect(status().isCreated());
+        }
     }
 
     @Nested
     class Refuse {
+
+        @Test
+        void inscription_sans_jeton_csrf() throws Exception {
+            mockMvc.perform(inscription("alice@exemple.fr", MOT_DE_PASSE))
+                    .andExpect(status().isForbidden())
+                    .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
+
+            assertThat(utilisateurRepository.count()).isZero();
+        }
 
         @Test
         void mot_de_passe_trop_court(CapturedOutput logs) throws Exception {
@@ -111,11 +131,14 @@ class InscriptionTest {
     }
 
     private ResultActions inscrire(String email, String motDePasse) throws Exception {
-        return mockMvc.perform(post("/api/utilisateurs")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("""
+        return mockMvc.perform(inscription(email, motDePasse).with(jetonCsrf(mockMvc)));
+    }
+
+    private static MockHttpServletRequestBuilder inscription(String email, String motDePasse) {
+        return post("/api/utilisateurs").contentType(MediaType.APPLICATION_JSON).content("""
                         { "email": "%s", "motDePasse": "%s" }
-                        """.formatted(email, motDePasse)));
+                        """.formatted(
+                        email, motDePasse));
     }
 
     private void verifierAucuneFuite(CapturedOutput logs) {
