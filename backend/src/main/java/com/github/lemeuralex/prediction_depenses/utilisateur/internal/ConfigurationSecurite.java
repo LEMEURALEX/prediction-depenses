@@ -7,7 +7,9 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.authentication.InternalAuthenticationServiceException;
 import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -20,10 +22,12 @@ import org.springframework.security.oauth2.server.resource.web.authentication.Be
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandler;
+import org.springframework.security.web.authentication.AuthenticationFailureHandler;
 import org.springframework.security.web.authentication.session.NullAuthenticatedSessionStrategy;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.util.matcher.OrRequestMatcher;
 import org.springframework.security.web.util.matcher.RequestMatcher;
+import org.springframework.transaction.TransactionException;
 import org.springframework.web.servlet.HandlerExceptionResolver;
 import org.springframework.web.util.WebUtils;
 
@@ -46,6 +50,15 @@ class ConfigurationSecurite {
         // erreurs
         AuthenticationEntryPoint nonAuthentifie =
                 (request, response, exception) -> resolveurErreurs.resolveException(request, response, null, exception);
+        // Panne pendant la vérification du jeton : c'est sa cause qui est transmise, pour répondre 500 et non 401
+        AuthenticationFailureHandler echecJeton = (request, response, exception) -> resolveurErreurs.resolveException(
+                request,
+                response,
+                null,
+                exception instanceof InternalAuthenticationServiceException
+                                && exception.getCause() instanceof Exception cause
+                        ? cause
+                        : exception);
         AccessDeniedHandler accesRefuse =
                 (request, response, exception) -> resolveurErreurs.resolveException(request, response, null, exception);
 
@@ -60,7 +73,7 @@ class ConfigurationSecurite {
                 .logout(AbstractHttpConfigurer::disable)
                 .exceptionHandling(erreurs ->
                         erreurs.authenticationEntryPoint(nonAuthentifie).accessDeniedHandler(accesRefuse))
-                .addFilter(filtreJeton(fournisseurJeton(jwtDecoder, utilisateurService), nonAuthentifie))
+                .addFilter(filtreJeton(fournisseurJeton(jwtDecoder, utilisateurService), echecJeton))
                 .build();
     }
 
@@ -70,13 +83,13 @@ class ConfigurationSecurite {
      * <p>Pas de {@code @Bean} : Spring Boot enregistrerait aussi ce filtre en dehors de la chaîne de sécurité.
      */
     private static BearerTokenAuthenticationFilter filtreJeton(
-            JwtAuthenticationProvider fournisseurJeton, AuthenticationEntryPoint nonAuthentifie) {
+            JwtAuthenticationProvider fournisseurJeton, AuthenticationFailureHandler echecJeton) {
         BearerTokenAuthenticationConverter lecteurJeton = new BearerTokenAuthenticationConverter();
         lecteurJeton.setBearerTokenResolver(ConfigurationSecurite::lireJeton);
 
         BearerTokenAuthenticationFilter filtre =
                 new BearerTokenAuthenticationFilter(new ProviderManager(fournisseurJeton), lecteurJeton);
-        filtre.setAuthenticationEntryPoint(nonAuthentifie);
+        filtre.setAuthenticationFailureHandler(echecJeton);
         return filtre;
     }
 
@@ -87,7 +100,12 @@ class ConfigurationSecurite {
 
         JwtAuthenticationProvider fournisseur = new JwtAuthenticationProvider(jwtDecoder);
         fournisseur.setJwtAuthenticationConverter(jeton -> {
-            utilisateurService.verifierCompteExistant(Long.valueOf(jeton.getSubject()));
+            try {
+                utilisateurService.verifierCompteExistant(Long.valueOf(jeton.getSubject()));
+            } catch (DataAccessException | TransactionException panne) {
+                // Le filtre ne traite que les erreurs d'authentification : toute autre remonterait jusqu'à Tomcat
+                throw new InternalAuthenticationServiceException("Compte non vérifiable", panne);
+            }
             return convertisseur.convert(jeton);
         });
         return fournisseur;
