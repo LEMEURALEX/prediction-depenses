@@ -2,20 +2,18 @@ package com.github.lemeuralex.prediction_depenses.budget.internal;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.math.BigDecimal;
-import java.time.LocalDate;
-import java.time.YearMonth;
-import java.util.List;
-
-import org.junit.jupiter.api.Nested;
-import org.junit.jupiter.api.Test;
-
 import com.github.lemeuralex.prediction_depenses.budget.BudgetMensuel;
 import com.github.lemeuralex.prediction_depenses.budget.Repartition;
 import com.github.lemeuralex.prediction_depenses.mouvement.Categorie;
 import com.github.lemeuralex.prediction_depenses.mouvement.MouvementResponse;
 import com.github.lemeuralex.prediction_depenses.mouvement.Recurrence;
 import com.github.lemeuralex.prediction_depenses.mouvement.Sens;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.List;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
 
 class CalculBudgetTest {
 
@@ -71,21 +69,23 @@ class CalculBudgetTest {
                         depense("45", Categorie.ENVIE),
                         depense("200", Categorie.EPARGNE));
 
-                assertThat(budget).isEqualTo(new BudgetMensuel(
-                        DECEMBRE,
-                        new BigDecimal("2000.00"),
-                        repartition("1000.00", "600.00", "400.00"),
-                        repartition("650.00", "45.00", "200.00"),
-                        repartition("350.00", "555.00", "200.00"),
-                        new BigDecimal("1105.00")));
+                assertThat(budget)
+                        .isEqualTo(new BudgetMensuel(
+                                DECEMBRE,
+                                new BigDecimal("2000.00"),
+                                repartition("1000.00", "600.00", "400.00"),
+                                repartition("650.00", "45.00", "200.00"),
+                                repartition("350.00", "555.00", "200.00"),
+                                new BigDecimal("1105.00")));
             }
 
             @Test
             void mois_sans_mouvement() {
                 Repartition zero = repartition("0.00", "0.00", "0.00");
 
-                assertThat(calculer()).isEqualTo(new BudgetMensuel(
-                        DECEMBRE, new BigDecimal("0.00"), zero, zero, zero, new BigDecimal("0.00")));
+                assertThat(calculer())
+                        .isEqualTo(new BudgetMensuel(
+                                DECEMBRE, new BigDecimal("0.00"), zero, zero, zero, new BigDecimal("0.00")));
             }
 
             @Test
@@ -111,9 +111,8 @@ class CalculBudgetTest {
 
             @Test
             void plusieurs_depenses_de_meme_categorie() {
-                BudgetMensuel budget = calculer(
-                        depense("650.10", Categorie.BESOIN),
-                        depense("80.25", Categorie.BESOIN));
+                BudgetMensuel budget =
+                        calculer(depense("650.10", Categorie.BESOIN), depense("80.25", Categorie.BESOIN));
 
                 assertThat(budget.reel()).isEqualTo(repartition("730.35", "0.00", "0.00"));
             }
@@ -121,10 +120,7 @@ class CalculBudgetTest {
             @Test
             void montants_avec_centimes() {
                 // besoin 500.005 -> 500.00 (HALF_UP donnerait 500.01), l'épargne reçoit le centime restant
-                BudgetMensuel budget = calculer(
-                        entree("999.99"),
-                        entree("0.02"),
-                        depense("500.01", Categorie.BESOIN));
+                BudgetMensuel budget = calculer(entree("999.99"), entree("0.02"), depense("500.01", Categorie.BESOIN));
 
                 assertThat(budget.cible()).isEqualTo(repartition("500.00", "300.00", "200.01"));
                 assertThat(budget.cible().total()).isEqualTo(budget.revenus());
@@ -147,8 +143,15 @@ class CalculBudgetTest {
     }
 
     private static MouvementResponse mouvement(String montant, Sens sens, Categorie categorie) {
-        return new MouvementResponse(1L, "libellé", new BigDecimal(montant), sens, Recurrence.PONCTUEL, categorie,
-                LocalDate.of(2026, 12, 15), null);
+        return new MouvementResponse(
+                1L,
+                "libellé",
+                new BigDecimal(montant),
+                sens,
+                Recurrence.PONCTUEL,
+                categorie,
+                LocalDate.of(2026, 12, 15),
+                null);
     }
 
     private static Repartition repartition(String besoin, String envie, String epargne) {

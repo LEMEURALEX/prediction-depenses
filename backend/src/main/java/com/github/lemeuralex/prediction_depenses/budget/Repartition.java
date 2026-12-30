@@ -6,9 +6,7 @@ public record Repartition(BigDecimal besoin, BigDecimal envie, BigDecimal epargn
 
     public Repartition subtract(Repartition autre) {
         return new Repartition(
-                besoin.subtract(autre.besoin),
-                envie.subtract(autre.envie),
-                epargne.subtract(autre.epargne));
+                besoin.subtract(autre.besoin), envie.subtract(autre.envie), epargne.subtract(autre.epargne));
     }
 
     public BigDecimal total() {

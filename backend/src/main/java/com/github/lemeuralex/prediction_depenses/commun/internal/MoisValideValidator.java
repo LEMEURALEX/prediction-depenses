@@ -1,11 +1,9 @@
 package com.github.lemeuralex.prediction_depenses.commun.internal;
 
-import java.time.YearMonth;
-
 import com.github.lemeuralex.prediction_depenses.commun.MoisValide;
-
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
+import java.time.YearMonth;
 
 public class MoisValideValidator implements ConstraintValidator<MoisValide, YearMonth> {
 

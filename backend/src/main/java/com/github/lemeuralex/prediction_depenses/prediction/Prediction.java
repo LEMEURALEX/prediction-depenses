@@ -1,8 +1,7 @@
 package com.github.lemeuralex.prediction_depenses.prediction;
 
-import java.util.List;
-
 import com.github.lemeuralex.prediction_depenses.budget.BudgetMensuel;
+import java.util.List;
 
 /**
  * Prévision d'un mois.
@@ -10,5 +9,4 @@ import com.github.lemeuralex.prediction_depenses.budget.BudgetMensuel;
  * @param budget   budget calculé sur les mouvements prévus : {@code reel} y contient donc des montants prévus
  * @param tendance une ligne par catégorie de dépense, dans l'ordre de l'énumération
  */
-public record Prediction(BudgetMensuel budget, List<Tendance> tendance) {
-}
+public record Prediction(BudgetMensuel budget, List<Tendance> tendance) {}

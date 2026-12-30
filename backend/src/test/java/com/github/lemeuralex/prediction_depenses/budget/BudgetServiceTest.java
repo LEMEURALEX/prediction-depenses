@@ -6,18 +6,16 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 
-import java.math.BigDecimal;
-import java.time.LocalDate;
-import java.time.YearMonth;
-import java.util.List;
-
-import org.junit.jupiter.api.Nested;
-import org.junit.jupiter.api.Test;
-
 import com.github.lemeuralex.prediction_depenses.mouvement.MouvementResponse;
 import com.github.lemeuralex.prediction_depenses.mouvement.MouvementService;
 import com.github.lemeuralex.prediction_depenses.mouvement.Recurrence;
 import com.github.lemeuralex.prediction_depenses.mouvement.Sens;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.List;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
 
 /** Le calcul lui-même est testé dans {@code CalculBudgetTest}. */
 class BudgetServiceTest {
@@ -52,16 +50,21 @@ class BudgetServiceTest {
 
         @Test
         void historique_sur_trois_mois() {
-            given(mouvementService.findMouvementsByMois(YearMonth.of(2026, 10))).willReturn(List.of(salaire("1000.00")));
-            given(mouvementService.findMouvementsByMois(YearMonth.of(2026, 11))).willReturn(List.of(salaire("1100.00")));
-            given(mouvementService.findMouvementsByMois(YearMonth.of(2026, 12))).willReturn(List.of(salaire("1200.00")));
+            given(mouvementService.findMouvementsByMois(YearMonth.of(2026, 10)))
+                    .willReturn(List.of(salaire("1000.00")));
+            given(mouvementService.findMouvementsByMois(YearMonth.of(2026, 11)))
+                    .willReturn(List.of(salaire("1100.00")));
+            given(mouvementService.findMouvementsByMois(YearMonth.of(2026, 12)))
+                    .willReturn(List.of(salaire("1200.00")));
 
             List<BudgetMensuel> historique = service.getHistorique(YearMonth.of(2026, 12), 3);
 
-            assertThat(historique).extracting(BudgetMensuel::mois, BudgetMensuel::revenus).containsExactly(
-                    tuple(YearMonth.of(2026, 10), new BigDecimal("1000.00")),
-                    tuple(YearMonth.of(2026, 11), new BigDecimal("1100.00")),
-                    tuple(YearMonth.of(2026, 12), new BigDecimal("1200.00")));
+            assertThat(historique)
+                    .extracting(BudgetMensuel::mois, BudgetMensuel::revenus)
+                    .containsExactly(
+                            tuple(YearMonth.of(2026, 10), new BigDecimal("1000.00")),
+                            tuple(YearMonth.of(2026, 11), new BigDecimal("1100.00")),
+                            tuple(YearMonth.of(2026, 12), new BigDecimal("1200.00")));
         }
 
         @Test
@@ -75,8 +78,9 @@ class BudgetServiceTest {
         void historique_a_cheval_sur_deux_annees() {
             List<BudgetMensuel> historique = service.getHistorique(YearMonth.of(2027, 1), 3);
 
-            assertThat(historique).extracting(BudgetMensuel::mois).containsExactly(
-                    YearMonth.of(2026, 11), YearMonth.of(2026, 12), YearMonth.of(2027, 1));
+            assertThat(historique)
+                    .extracting(BudgetMensuel::mois)
+                    .containsExactly(YearMonth.of(2026, 11), YearMonth.of(2026, 12), YearMonth.of(2027, 1));
         }
     }
 
@@ -85,7 +89,14 @@ class BudgetServiceTest {
     }
 
     private static MouvementResponse salaire(String montant) {
-        return new MouvementResponse(1L, "Salaire", new BigDecimal(montant), Sens.ENTREE, Recurrence.FIXE,
-                null, LocalDate.of(2026, 1, 1), null);
+        return new MouvementResponse(
+                1L,
+                "Salaire",
+                new BigDecimal(montant),
+                Sens.ENTREE,
+                Recurrence.FIXE,
+                null,
+                LocalDate.of(2026, 1, 1),
+                null);
     }
 }

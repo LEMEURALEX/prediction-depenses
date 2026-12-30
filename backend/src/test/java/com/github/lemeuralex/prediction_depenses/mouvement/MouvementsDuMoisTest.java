@@ -2,26 +2,23 @@ package com.github.lemeuralex.prediction_depenses.mouvement;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.github.lemeuralex.prediction_depenses.TestcontainersConfiguration;
+import com.github.lemeuralex.prediction_depenses.mouvement.internal.Mouvement;
+import com.github.lemeuralex.prediction_depenses.mouvement.internal.MouvementRepository;
+import jakarta.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
-
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.context.annotation.Import;
 
-import com.github.lemeuralex.prediction_depenses.TestcontainersConfiguration;
-import com.github.lemeuralex.prediction_depenses.mouvement.internal.Mouvement;
-import com.github.lemeuralex.prediction_depenses.mouvement.internal.MouvementRepository;
-
-import jakarta.persistence.EntityManager;
-
 /** Passe par le service, qui calcule le premier et le dernier jour du mois, pour tester la règle complète. */
 @DataJpaTest
-@Import({ TestcontainersConfiguration.class, MouvementService.class })
+@Import({TestcontainersConfiguration.class, MouvementService.class})
 class MouvementsDuMoisTest {
 
     @Autowired
@@ -80,8 +77,8 @@ class MouvementsDuMoisTest {
     }
 
     private void enregistrer(String libelle, Recurrence recurrence, LocalDate date, LocalDate dateFin) {
-        mouvementRepository.saveAndFlush(new Mouvement(libelle, new BigDecimal("100.50"), Sens.DEPENSE,
-                recurrence, Categorie.BESOIN, date, dateFin));
+        mouvementRepository.saveAndFlush(new Mouvement(
+                libelle, new BigDecimal("100.50"), Sens.DEPENSE, recurrence, Categorie.BESOIN, date, dateFin));
         entityManager.clear();
     }
 

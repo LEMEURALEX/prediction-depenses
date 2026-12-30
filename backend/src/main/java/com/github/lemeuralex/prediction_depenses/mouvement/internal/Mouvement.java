@@ -1,18 +1,16 @@
 package com.github.lemeuralex.prediction_depenses.mouvement.internal;
 
-import java.math.BigDecimal;
-import java.time.LocalDate;
-
 import com.github.lemeuralex.prediction_depenses.mouvement.Categorie;
 import com.github.lemeuralex.prediction_depenses.mouvement.Recurrence;
 import com.github.lemeuralex.prediction_depenses.mouvement.Sens;
-
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -25,20 +23,31 @@ public class Mouvement {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
     private String libelle;
     private BigDecimal montant;
+
     @Enumerated(EnumType.STRING)
     private Sens sens;
+
     @Enumerated(EnumType.STRING)
     private Recurrence recurrence;
+
     @Enumerated(EnumType.STRING)
     private Categorie categorie;
+
     private LocalDate dateMouvement;
     /** Dernier jour d'application d'un mouvement fixe, inclus ; absente s'il court toujours. */
     private LocalDate dateFin;
 
-    public Mouvement(String libelle, BigDecimal montant, Sens sens,
-                     Recurrence recurrence, Categorie categorie, LocalDate dateMouvement, LocalDate dateFin) {
+    public Mouvement(
+            String libelle,
+            BigDecimal montant,
+            Sens sens,
+            Recurrence recurrence,
+            Categorie categorie,
+            LocalDate dateMouvement,
+            LocalDate dateFin) {
         this.libelle = libelle;
         this.montant = montant;
         this.sens = sens;
@@ -49,8 +58,14 @@ public class Mouvement {
     }
 
     /** Remplace tous les champs, sauf l'id. */
-    public void update(String libelle, BigDecimal montant, Sens sens,
-                       Recurrence recurrence, Categorie categorie, LocalDate dateMouvement, LocalDate dateFin) {
+    public void update(
+            String libelle,
+            BigDecimal montant,
+            Sens sens,
+            Recurrence recurrence,
+            Categorie categorie,
+            LocalDate dateMouvement,
+            LocalDate dateFin) {
         this.libelle = libelle;
         this.montant = montant;
         this.sens = sens;
@@ -59,5 +74,4 @@ public class Mouvement {
         this.dateMouvement = dateMouvement;
         this.dateFin = dateFin;
     }
-
 }

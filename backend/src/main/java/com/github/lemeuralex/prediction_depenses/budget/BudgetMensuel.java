@@ -10,10 +10,4 @@ import java.time.YearMonth;
  * @param reste revenus − total des dépenses
  */
 public record BudgetMensuel(
-        YearMonth mois,
-        BigDecimal revenus,
-        Repartition cible,
-        Repartition reel,
-        Repartition ecart,
-        BigDecimal reste) {
-}
+        YearMonth mois, BigDecimal revenus, Repartition cible, Repartition reel, Repartition ecart, BigDecimal reste) {}
