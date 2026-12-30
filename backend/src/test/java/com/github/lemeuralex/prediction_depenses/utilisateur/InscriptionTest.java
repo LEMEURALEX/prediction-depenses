@@ -77,8 +77,8 @@ class InscriptionTest {
         void utilisateur_valide_avec_empreinte_en_base(CapturedOutput logs) throws Exception {
             inscrire("Alice@exemple.fr", MOT_DE_PASSE).andExpect(status().isCreated());
 
-            Utilisateur relu = utilisateurRepository.findAll().getFirst();
-            assertThat(relu.getEmail()).isEqualTo("alice@exemple.fr");
+            Utilisateur relu =
+                    utilisateurRepository.findByEmail("alice@exemple.fr").orElseThrow();
             assertThat(relu.getMotDePasse()).startsWith("$2a$").doesNotContain(MOT_DE_PASSE);
             assertThat(passwordEncoder.matches(MOT_DE_PASSE, relu.getMotDePasse()))
                     .isTrue();
@@ -103,14 +103,14 @@ class InscriptionTest {
                     .andExpect(status().isForbidden())
                     .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
 
-            assertThat(utilisateurRepository.count()).isZero();
+            assertThat(utilisateurRepository.findByEmail("alice@exemple.fr")).isEmpty();
         }
 
         @Test
         void mot_de_passe_trop_court(CapturedOutput logs) throws Exception {
             inscrire("alice@exemple.fr", "cheval pile").andExpect(status().isBadRequest());
 
-            assertThat(utilisateurRepository.count()).isZero();
+            assertThat(utilisateurRepository.findByEmail("alice@exemple.fr")).isEmpty();
             verifierAucuneFuite(logs);
         }
 
@@ -124,7 +124,7 @@ class InscriptionTest {
                     .andExpect(content().string(not(containsStringIgnoringCase("alice@exemple.fr"))))
                     .andExpect(content().string(not(containsStringIgnoringCase(MOT_DE_PASSE))));
 
-            assertThat(utilisateurRepository.count()).isEqualTo(1);
+            assertThat(utilisateurRepository.findByEmail("alice@exemple.fr")).isPresent();
             assertThat(logs).contains("unique_utilisateur_email");
             verifierAucuneFuite(logs);
         }

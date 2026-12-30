@@ -100,7 +100,7 @@ class ProtectionApiTest {
             mockMvc.perform(creationMouvement().cookie(jetonValide()).with(jetonCsrf(mockMvc)))
                     .andExpect(status().isCreated());
 
-            assertThat(mouvementRepository.count()).isEqualTo(1);
+            assertThat(mouvementRepository.findByUtilisateurId(idUtilisateur)).hasSize(1);
         }
 
         @Test
@@ -152,6 +152,12 @@ class ProtectionApiTest {
         }
 
         @Test
+        void jeton_valide_sans_compte_en_base() throws Exception {
+            // Les ids générés commencent à 1
+            verifierNonAuthentifie(mockMvc.perform(get("/api/mouvements").cookie(cookieJetonValide(jwtEncoder, 0L))));
+        }
+
+        @Test
         void jeton_dans_en_tete_authorization() throws Exception {
             verifierNonAuthentifie(mockMvc.perform(
                     get("/api/mouvements").header("Authorization", "Bearer " + signer(jwtEncoder, EXPIRATION_FUTURE))));
@@ -165,7 +171,7 @@ class ProtectionApiTest {
                     .andExpect(jsonPath("$.status").value(403))
                     .andExpect(jsonPath("$.title").value("Accès refusé"));
 
-            assertThat(mouvementRepository.count()).isZero();
+            assertThat(mouvementRepository.findByUtilisateurId(idUtilisateur)).isEmpty();
         }
     }
 

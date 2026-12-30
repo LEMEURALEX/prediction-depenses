@@ -5,8 +5,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.github.lemeuralex.prediction_depenses.TestcontainersConfiguration;
 import jakarta.persistence.EntityManager;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.context.annotation.Import;
@@ -119,6 +122,120 @@ class UtilisateurRepositoryTest {
                 enregistrerEtRelire(new Utilisateur("alice@exemple.fr", EMPREINTE));
 
                 assertThat(utilisateurRepository.findByEmail("bob@exemple.fr")).isEmpty();
+            }
+        }
+    }
+
+    @Nested
+    class Update {
+
+        private Long idAlice;
+        private Long idBob;
+
+        @BeforeEach
+        void preparer() {
+            idAlice = enregistrerEtRelire(new Utilisateur("alice@exemple.fr", EMPREINTE))
+                    .getId();
+            idBob = enregistrerEtRelire(new Utilisateur("bob@exemple.fr", EMPREINTE))
+                    .getId();
+        }
+
+        @Nested
+        class Accepte {
+
+            @Test
+            void quatrieme_echec_sans_blocage() {
+                echouer(4);
+
+                verifierEtat(idAlice, true, 4);
+                verifierEtat(idBob, true, 0);
+            }
+
+            @Test
+            void cinquieme_echec_avec_blocage_et_compteur_a_zero() {
+                echouer(5);
+
+                verifierEtat(idAlice, false, 0);
+                verifierEtat(idBob, true, 0);
+                assertThat(utilisateurRepository.existsByIdAndAutoriseTrue(idAlice))
+                        .isFalse();
+                assertThat(utilisateurRepository.existsByIdAndAutoriseTrue(idBob))
+                        .isTrue();
+            }
+
+            @Test
+            void compteur_reinitialise() {
+                echouer(4);
+
+                assertThat(utilisateurRepository.reinitialiserEssais(idAlice)).isEqualTo(1);
+                verifierEtat(idAlice, true, 0);
+            }
+        }
+
+        @Nested
+        class Refuse {
+
+            @Test
+            void compte_bloque() {
+                echouer(6);
+
+                assertThat(utilisateurRepository.reinitialiserEssais(idAlice)).isZero();
+                assertThat(utilisateurRepository.deleteUtilisateurById(idAlice)).isZero();
+                verifierEtat(idAlice, false, 0);
+            }
+
+            @ParameterizedTest
+            @ValueSource(ints = {-1, 5})
+            void nombre_essais_hors_limites(int essais) {
+                assertThatThrownBy(() -> entityManager
+                                .createNativeQuery("update utilisateur set essais_rates = " + essais)
+                                .executeUpdate())
+                        .hasMessageContaining("check_utilisateur_essais_rates");
+            }
+        }
+
+        private void echouer(int nombre) {
+            for (int i = 0; i < nombre; i++) {
+                utilisateurRepository.enregistrerEchec("alice@exemple.fr");
+            }
+        }
+
+        private void verifierEtat(Long id, boolean autorise, int essaisRates) {
+            entityManager.clear();
+            Utilisateur relu = utilisateurRepository.findById(id).orElseThrow();
+            assertThat(relu.isAutorise()).isEqualTo(autorise);
+            assertThat(relu.getEssaisRates()).isEqualTo(essaisRates);
+        }
+    }
+
+    @Nested
+    class Delete {
+
+        @Nested
+        class Accepte {
+
+            @Test
+            void id_connu_sans_toucher_autre_utilisateur() {
+                Long idAlice = enregistrerEtRelire(new Utilisateur("alice@exemple.fr", EMPREINTE))
+                        .getId();
+                Long idBob = enregistrerEtRelire(new Utilisateur("bob@exemple.fr", EMPREINTE))
+                        .getId();
+
+                assertThat(utilisateurRepository.deleteUtilisateurById(idAlice)).isEqualTo(1);
+
+                entityManager.clear();
+                assertThat(utilisateurRepository.existsById(idAlice)).isFalse();
+                assertThat(utilisateurRepository.existsById(idBob)).isTrue();
+            }
+        }
+
+        @Nested
+        class Refuse {
+
+            @Test
+            void id_inconnu() {
+                // Les ids générés commencent à 1
+                assertThat(utilisateurRepository.deleteUtilisateurById(0L)).isZero();
             }
         }
     }

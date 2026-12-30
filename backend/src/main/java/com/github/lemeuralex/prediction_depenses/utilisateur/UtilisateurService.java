@@ -3,6 +3,7 @@ package com.github.lemeuralex.prediction_depenses.utilisateur;
 import com.github.lemeuralex.prediction_depenses.utilisateur.internal.Utilisateur;
 import com.github.lemeuralex.prediction_depenses.utilisateur.internal.UtilisateurRepository;
 import java.util.Objects;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -39,10 +40,11 @@ public class UtilisateurService {
     /**
      * Vérifie les identifiants et renvoie l'id de l'utilisateur.
      *
-     * <p>Email inconnu et mauvais mot de passe sont indiscernables : même exception, et une comparaison BCrypt dans les
-     * deux cas, car sa durée suffirait à révéler les emails inscrits.
+     * <p>Email inconnu, mauvais mot de passe et compte bloqué sont indiscernables : même exception, et une comparaison
+     * BCrypt dans tous les cas, car sa durée suffirait à révéler les emails inscrits.
      */
-    @Transactional(readOnly = true)
+    // Sans noRollbackFor, l'exception annulerait l'enregistrement de l'échec
+    @Transactional(noRollbackFor = BadCredentialsException.class)
     public Long authentifier(ConnexionRequest request) {
         Utilisateur utilisateur =
                 utilisateurRepository.findByEmail(request.email()).orElse(null);
@@ -50,10 +52,15 @@ public class UtilisateurService {
         boolean motDePasseCorrect = passwordEncoder.matches(request.motDePasse(), empreinte);
 
         if (utilisateur == null || !motDePasseCorrect) {
-            throw new BadCredentialsException("Identifiants invalides");
+            utilisateurRepository.enregistrerEchec(request.email());
+            throw identifiantsInvalides();
         }
         // Utilisateur lu en base : son id est toujours renseigné
-        return Objects.requireNonNull(utilisateur.getId());
+        Long id = Objects.requireNonNull(utilisateur.getId());
+        if (utilisateurRepository.reinitialiserEssais(id) == 0) {
+            throw identifiantsInvalides();
+        }
+        return id;
     }
 
     /** Id de l'utilisateur de la requête en cours, lu dans son jeton. Destiné aussi aux autres modules. */
@@ -67,11 +74,45 @@ public class UtilisateurService {
 
     @Transactional(readOnly = true)
     public UtilisateurResponse getUtilisateurConnecte() {
-        return utilisateurRepository
-                .findById(getIdUtilisateurConnecte())
-                .map(UtilisateurResponse::from)
-                // Compte supprimé depuis la création du jeton : il faut se reconnecter
-                .orElseThrow(() -> new AuthenticationCredentialsNotFoundException("Utilisateur du jeton absent"));
+        return UtilisateurResponse.from(getUtilisateur(getIdUtilisateurConnecte()));
+    }
+
+    /** Refuse un jeton encore valide dont le compte est supprimé ou bloqué. */
+    @Transactional(readOnly = true)
+    public void verifierCompteAutorise(Long id) {
+        if (!utilisateurRepository.existsByIdAndAutoriseTrue(id)) {
+            throw compteIndisponible();
+        }
+    }
+
+    /** Supprime le compte connecté et toutes ses données, après confirmation par le mot de passe. */
+    // Sans noRollbackFor, l'exception annulerait l'enregistrement de l'échec
+    @Transactional(noRollbackFor = AccessDeniedException.class)
+    public void deleteUtilisateurConnecte(SuppressionCompteRequest request) {
+        Long id = getIdUtilisateurConnecte();
+        Utilisateur utilisateur = getUtilisateur(id);
+
+        if (!passwordEncoder.matches(request.motDePasse(), utilisateur.getMotDePasse())) {
+            utilisateurRepository.enregistrerEchec(utilisateur.getEmail());
+            // Même réponse que tout autre accès refusé : la cause n'est pas révélée
+            throw new AccessDeniedException("Mot de passe incorrect");
+        }
+        if (utilisateurRepository.deleteUtilisateurById(id) == 0) {
+            throw compteIndisponible();
+        }
+    }
+
+    private Utilisateur getUtilisateur(Long id) {
+        return utilisateurRepository.findById(id).orElseThrow(UtilisateurService::compteIndisponible);
+    }
+
+    /** Compte supprimé ou bloqué depuis la création du jeton. */
+    private static AuthenticationCredentialsNotFoundException compteIndisponible() {
+        return new AuthenticationCredentialsNotFoundException("Compte du jeton supprimé ou bloqué");
+    }
+
+    private static BadCredentialsException identifiantsInvalides() {
+        return new BadCredentialsException("Identifiants invalides");
     }
 
     private String calculerEmpreinte(String motDePasse) {

@@ -4,14 +4,18 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.willThrow;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.github.lemeuralex.prediction_depenses.utilisateur.SuppressionCompteRequest;
 import com.github.lemeuralex.prediction_depenses.utilisateur.UtilisateurRequest;
 import com.github.lemeuralex.prediction_depenses.utilisateur.UtilisateurResponse;
 import com.github.lemeuralex.prediction_depenses.utilisateur.UtilisateurService;
@@ -23,7 +27,9 @@ import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.MockMvc;
@@ -31,6 +37,7 @@ import org.springframework.test.web.servlet.ResultActions;
 
 @WebMvcTest(UtilisateurController.class)
 @AutoConfigureMockMvc(addFilters = false)
+@Import(CookieConnexion.class)
 @ExtendWith(OutputCaptureExtension.class)
 class UtilisateurControllerTest {
 
@@ -94,6 +101,60 @@ class UtilisateurControllerTest {
                         .andExpect(status().isOk())
                         .andExpect(content().json("{ \"email\": \"alice@exemple.fr\" }", JsonCompareMode.STRICT));
             }
+        }
+    }
+
+    @Nested
+    class Delete {
+
+        @Nested
+        class Accepte {
+
+            @Test
+            void mot_de_passe_correct_avec_cookie_supprime() throws Exception {
+                deleteCompte("{ \"motDePasse\": \"correct cheval pile\" }")
+                        .andExpect(status().isNoContent())
+                        .andExpect(cookie().value("JETON", ""))
+                        .andExpect(cookie().maxAge("JETON", 0))
+                        .andExpect(content().string(""));
+
+                verify(utilisateurService)
+                        .deleteUtilisateurConnecte(new SuppressionCompteRequest("correct cheval pile"));
+            }
+        }
+
+        @Nested
+        class Refuse {
+
+            @Test
+            void mauvais_mot_de_passe_sans_cause_revelee() throws Exception {
+                willThrow(new AccessDeniedException("Mot de passe incorrect"))
+                        .given(utilisateurService)
+                        .deleteUtilisateurConnecte(new SuppressionCompteRequest("mauvais cheval pile"));
+
+                deleteCompte("{ \"motDePasse\": \"mauvais cheval pile\" }")
+                        .andExpect(status().isForbidden())
+                        .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                        .andExpect(jsonPath("$.title").value("Accès refusé"))
+                        .andExpect(jsonPath("$.detail").doesNotExist())
+                        .andExpect(header().doesNotExist("Set-Cookie"));
+            }
+
+            @Test
+            void mot_de_passe_absent() throws Exception {
+                verifierRefus(deleteCompte("{}"), "motDePasse");
+            }
+
+            @Test
+            void mot_de_passe_de_73_octets() throws Exception {
+                verifierRefus(deleteCompte("{ \"motDePasse\": \"" + "a".repeat(73) + "\" }"), "motDePasse");
+            }
+        }
+
+        private ResultActions deleteCompte(String corps) throws Exception {
+            return mockMvc.perform(post("/api/utilisateurs/moi/suppression")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(corps));
         }
     }
 

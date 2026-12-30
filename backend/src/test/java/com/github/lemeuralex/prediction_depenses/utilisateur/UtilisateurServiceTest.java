@@ -1,11 +1,14 @@
 package com.github.lemeuralex.prediction_depenses.utilisateur;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.startsWith;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 
@@ -16,6 +19,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -74,6 +78,7 @@ class UtilisateurServiceTest {
             @Test
             void identifiants_valides() {
                 enregistrerAlice();
+                given(repository.reinitialiserEssais(7L)).willReturn(1);
 
                 assertThat(service.authentifier(new ConnexionRequest("Alice@exemple.fr", MOT_DE_PASSE)))
                         .isEqualTo(7L);
@@ -84,6 +89,13 @@ class UtilisateurServiceTest {
                 seConnecter("7");
 
                 assertThat(service.getIdUtilisateurConnecte()).isEqualTo(7L);
+            }
+
+            @Test
+            void compte_autorise() {
+                given(repository.existsByIdAndAutoriseTrue(7L)).willReturn(true);
+
+                assertThatCode(() -> service.verifierCompteAutorise(7L)).doesNotThrowAnyException();
             }
 
             @Test
@@ -104,6 +116,7 @@ class UtilisateurServiceTest {
                 enregistrerAlice();
 
                 verifierRefus(EMAIL, "mauvais cheval pile");
+                verify(repository).enregistrerEchec(EMAIL);
             }
 
             @Test
@@ -115,6 +128,14 @@ class UtilisateurServiceTest {
             }
 
             @Test
+            void compte_bloque_malgre_mot_de_passe_correct() {
+                enregistrerAlice();
+                given(repository.reinitialiserEssais(7L)).willReturn(0);
+
+                verifierRefus(EMAIL, MOT_DE_PASSE);
+            }
+
+            @Test
             void email_inconnu_avec_mot_de_passe_factice() {
                 verifierRefus("bob@exemple.fr", "mot de passe factice");
             }
@@ -122,6 +143,12 @@ class UtilisateurServiceTest {
             @Test
             void contexte_vide() {
                 assertThatThrownBy(service::getIdUtilisateurConnecte)
+                        .isInstanceOf(AuthenticationCredentialsNotFoundException.class);
+            }
+
+            @Test
+            void compte_supprime_ou_bloque() {
+                assertThatThrownBy(() -> service.verifierCompteAutorise(7L))
                         .isInstanceOf(AuthenticationCredentialsNotFoundException.class);
             }
 
@@ -142,6 +169,66 @@ class UtilisateurServiceTest {
                 assertThatThrownBy(service::getUtilisateurConnecte)
                         .isInstanceOf(AuthenticationCredentialsNotFoundException.class);
             }
+        }
+    }
+
+    @Nested
+    class Delete {
+
+        @Nested
+        class Accepte {
+
+            @Test
+            void mot_de_passe_correct() {
+                connecterAlice();
+                given(repository.deleteUtilisateurById(7L)).willReturn(1);
+
+                service.deleteUtilisateurConnecte(new SuppressionCompteRequest(MOT_DE_PASSE));
+
+                verify(repository).deleteUtilisateurById(7L);
+            }
+        }
+
+        @Nested
+        class Refuse {
+
+            @Test
+            void mauvais_mot_de_passe() {
+                connecterAlice();
+
+                assertThatThrownBy(() ->
+                                service.deleteUtilisateurConnecte(new SuppressionCompteRequest("mauvais cheval pile")))
+                        .isInstanceOf(AccessDeniedException.class);
+                verify(repository).enregistrerEchec(EMAIL);
+                verify(repository, never()).deleteUtilisateurById(any());
+            }
+
+            @Test
+            void utilisateur_absent_en_base() {
+                seConnecter("7");
+
+                verifierCompteIndisponible();
+                verify(repository, never()).deleteUtilisateurById(any());
+            }
+
+            @Test
+            void utilisateur_supprime_par_requete_simultanee() {
+                connecterAlice();
+                given(repository.deleteUtilisateurById(7L)).willReturn(0);
+
+                verifierCompteIndisponible();
+            }
+        }
+
+        private void connecterAlice() {
+            Utilisateur alice = alice();
+            given(repository.findById(7L)).willReturn(Optional.of(alice));
+            seConnecter("7");
+        }
+
+        private void verifierCompteIndisponible() {
+            assertThatThrownBy(() -> service.deleteUtilisateurConnecte(new SuppressionCompteRequest(MOT_DE_PASSE)))
+                    .isInstanceOf(AuthenticationCredentialsNotFoundException.class);
         }
     }
 
