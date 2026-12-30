@@ -250,6 +250,15 @@ class MouvementControllerTest {
 
                 assertThat(logs).contains("inconnue", "22001").doesNotContain("Secret", "999.99");
             }
+
+            @Test
+            void donnee_refusee_sans_erreur_sql(CapturedOutput logs) throws Exception {
+                verifierConflit(new DataIntegrityViolationException("Secret, 999.99"));
+
+                assertThat(logs)
+                        .contains("contrainte : inconnue, SQLState : inconnu")
+                        .doesNotContain("Secret", "999.99");
+            }
         }
     }
 

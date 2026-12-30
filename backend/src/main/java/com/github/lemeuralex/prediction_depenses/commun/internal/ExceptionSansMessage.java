@@ -8,6 +8,7 @@ import java.util.Set;
  * Copie d'une exception destinée aux logs : types, traces des appels et causes, sans aucun message.
  *
  * <p>Un message peut contenir des données saisies, et le logger écrit toujours celui de l'exception qu'il reçoit.
+ * Les exceptions supprimées ({@code getSuppressed}) ne sont pas copiées.
  */
 final class ExceptionSansMessage extends Throwable {
 
