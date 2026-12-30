@@ -165,6 +165,18 @@ class SuppressionCompteTest {
         }
 
         @Test
+        void compte_bloque_avec_meme_reponse_que_mauvais_mot_de_passe() throws Exception {
+            String mauvaisMotDePasse = verifierAccesRefuse(deleteCompte(jetonAlice, CORPS_MAUVAIS_MOT_DE_PASSE));
+            for (int i = 0; i < 4; i++) {
+                deleteCompte(jetonAlice, CORPS_MAUVAIS_MOT_DE_PASSE).andExpect(status().isForbidden());
+            }
+
+            String compteBloque = verifierAccesRefuse(deleteCompte(jetonAlice, CORPS_VALIDE));
+
+            assertThat(compteBloque).isNotEmpty().isEqualTo(mauvaisMotDePasse);
+        }
+
+        @Test
         void mot_de_passe_absent() throws Exception {
             deleteCompte(jetonAlice, "{}")
                     .andExpect(status().isBadRequest())

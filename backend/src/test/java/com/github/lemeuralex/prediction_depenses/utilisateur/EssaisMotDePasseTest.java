@@ -3,6 +3,7 @@ package com.github.lemeuralex.prediction_depenses.utilisateur;
 import static com.github.lemeuralex.prediction_depenses.JetonCsrf.jetonCsrf;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.mockito.BDDMockito.given;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
@@ -10,10 +11,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.github.lemeuralex.prediction_depenses.TestcontainersConfiguration;
+import com.github.lemeuralex.prediction_depenses.utilisateur.internal.Utilisateur;
 import com.github.lemeuralex.prediction_depenses.utilisateur.internal.UtilisateurRepository;
 import jakarta.servlet.http.Cookie;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -23,7 +29,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
-import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -37,6 +43,8 @@ class EssaisMotDePasseTest {
     private static final String ALICE = "alice@exemple.fr";
     private static final String MOT_DE_PASSE = "correct cheval pile";
     private static final String MAUVAIS_MOT_DE_PASSE = "mauvais cheval pile";
+    private static final Instant DEBUT = Instant.parse("2026-12-30T10:00:00Z");
+    private static final Instant FIN_BLOCAGE = Instant.parse("2026-12-30T10:15:00Z");
 
     @Autowired
     private MockMvc mockMvc;
@@ -47,11 +55,12 @@ class EssaisMotDePasseTest {
     @Autowired
     private UtilisateurRepository utilisateurRepository;
 
-    @Autowired
-    private JdbcTemplate jdbcTemplate;
+    @MockitoBean
+    private Clock horloge;
 
     @BeforeEach
     void preparer() {
+        reglerHeure(DEBUT);
         utilisateurService.createUtilisateur(new UtilisateurRequest(ALICE, MOT_DE_PASSE));
     }
 
@@ -68,20 +77,41 @@ class EssaisMotDePasseTest {
         void cinquieme_essai_correct_remet_compteur_a_zero() throws Exception {
             echouerConnexions(ALICE, 4);
             connecter(ALICE, MOT_DE_PASSE).andExpect(status().isNoContent());
+            verifierEtat(null, 0);
 
             echouerConnexions(ALICE, 4);
             connecter(ALICE, MOT_DE_PASSE).andExpect(status().isNoContent());
         }
 
         @Test
-        void compte_debloque_en_base_avec_cinq_nouveaux_essais() throws Exception {
+        void mot_de_passe_correct_a_quinze_minutes_pile() throws Exception {
             echouerConnexions(ALICE, 5);
 
-            // Seul champ à modifier par l'administrateur
-            jdbcTemplate.update("update utilisateur set autorise = true where email = ?", ALICE);
+            reglerHeure(FIN_BLOCAGE);
+
+            connecter(ALICE, MOT_DE_PASSE).andExpect(status().isNoContent());
+            verifierEtat(null, 0);
+        }
+
+        @Test
+        void quatre_nouveaux_echecs_apres_expiration() throws Exception {
+            echouerConnexions(ALICE, 5);
+            reglerHeure(FIN_BLOCAGE);
 
             echouerConnexions(ALICE, 4);
+
             connecter(ALICE, MOT_DE_PASSE).andExpect(status().isNoContent());
+        }
+
+        @Test
+        void suppression_apres_expiration() throws Exception {
+            Cookie jeton = seConnecter();
+            echouerConnexions(ALICE, 5);
+            reglerHeure(FIN_BLOCAGE);
+
+            deleteCompte(jeton, MOT_DE_PASSE).andExpect(status().isNoContent());
+
+            assertThat(utilisateurRepository.findByEmail(ALICE)).isEmpty();
         }
 
         @Test
@@ -97,15 +127,48 @@ class EssaisMotDePasseTest {
     class Refuse {
 
         @Test
-        void compte_bloque_avec_meme_reponse_que_email_inconnu() throws Exception {
-            echouerConnexions(ALICE, 5);
+        void compte_bloque_avec_meme_reponse_que_mauvais_mot_de_passe_et_email_inconnu() throws Exception {
+            String mauvaisMotDePasse = verifierConnexionRefusee(connecter(ALICE, MAUVAIS_MOT_DE_PASSE));
+            echouerConnexions(ALICE, 4);
 
             String compteBloque = verifierConnexionRefusee(connecter(ALICE, MOT_DE_PASSE));
             String emailInconnu = verifierConnexionRefusee(connecter("inconnu@exemple.fr", MOT_DE_PASSE));
 
-            assertThat(compteBloque).isNotEmpty().isEqualTo(emailInconnu);
-            assertThat(utilisateurRepository.findByEmail(ALICE).orElseThrow().isAutorise())
-                    .isFalse();
+            assertThat(compteBloque).isNotEmpty().isEqualTo(mauvaisMotDePasse).isEqualTo(emailInconnu);
+            verifierEtat(FIN_BLOCAGE, 0);
+        }
+
+        @Test
+        void mot_de_passe_correct_juste_avant_quinze_minutes() throws Exception {
+            echouerConnexions(ALICE, 5);
+
+            reglerHeure(FIN_BLOCAGE.minusMillis(1));
+
+            connecter(ALICE, MOT_DE_PASSE).andExpect(status().isUnauthorized());
+            verifierEtat(FIN_BLOCAGE, 0);
+        }
+
+        @Test
+        void echecs_pendant_blocage_sans_prolongation() throws Exception {
+            Cookie jeton = seConnecter();
+            echouerConnexions(ALICE, 5);
+
+            reglerHeure(DEBUT.plus(Duration.ofMinutes(10)));
+            echouerConnexions(ALICE, 5);
+            deleteCompte(jeton, MAUVAIS_MOT_DE_PASSE).andExpect(status().isForbidden());
+
+            verifierEtat(FIN_BLOCAGE, 0);
+        }
+
+        @Test
+        void cinq_nouveaux_echecs_apres_expiration() throws Exception {
+            echouerConnexions(ALICE, 5);
+            reglerHeure(FIN_BLOCAGE);
+
+            echouerConnexions(ALICE, 5);
+
+            connecter(ALICE, MOT_DE_PASSE).andExpect(status().isUnauthorized());
+            verifierEtat(FIN_BLOCAGE.plus(Duration.ofMinutes(15)), 0);
         }
 
         @Test
@@ -118,8 +181,7 @@ class EssaisMotDePasseTest {
                 }
             }
 
-            assertThat(utilisateurRepository.findByEmail(ALICE).orElseThrow().isAutorise())
-                    .isFalse();
+            verifierEtat(FIN_BLOCAGE, 0);
         }
 
         @Test
@@ -131,8 +193,18 @@ class EssaisMotDePasseTest {
 
             deleteCompte(jeton, MOT_DE_PASSE).andExpect(status().isForbidden());
 
-            assertThat(utilisateurRepository.findByEmail(ALICE)).isPresent();
+            verifierEtat(FIN_BLOCAGE, 0);
         }
+    }
+
+    private void reglerHeure(Instant instant) {
+        given(horloge.instant()).willReturn(instant);
+    }
+
+    private void verifierEtat(@Nullable Instant bloqueJusqua, int essaisRates) {
+        Utilisateur alice = utilisateurRepository.findByEmail(ALICE).orElseThrow();
+        assertThat(alice.getBloqueJusqua()).isEqualTo(bloqueJusqua);
+        assertThat(alice.getEssaisRates()).isEqualTo(essaisRates);
     }
 
     private void echouerConnexions(String email, int nombre) throws Exception {

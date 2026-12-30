@@ -2,6 +2,9 @@ package com.github.lemeuralex.prediction_depenses.utilisateur;
 
 import com.github.lemeuralex.prediction_depenses.utilisateur.internal.Utilisateur;
 import com.github.lemeuralex.prediction_depenses.utilisateur.internal.UtilisateurRepository;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Objects;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
@@ -15,15 +18,20 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class UtilisateurService {
 
+    private static final Duration DUREE_BLOCAGE = Duration.ofMinutes(15);
+
     private final UtilisateurRepository utilisateurRepository;
     private final PasswordEncoder passwordEncoder;
+    private final Clock horloge;
 
     /** Comparée au mot de passe saisi quand l'email est inconnu. */
     private final String empreinteFactice;
 
-    public UtilisateurService(UtilisateurRepository utilisateurRepository, PasswordEncoder passwordEncoder) {
+    public UtilisateurService(
+            UtilisateurRepository utilisateurRepository, PasswordEncoder passwordEncoder, Clock horloge) {
         this.utilisateurRepository = utilisateurRepository;
         this.passwordEncoder = passwordEncoder;
+        this.horloge = horloge;
         this.empreinteFactice = calculerEmpreinte("mot de passe factice");
     }
 
@@ -52,12 +60,12 @@ public class UtilisateurService {
         boolean motDePasseCorrect = passwordEncoder.matches(request.motDePasse(), empreinte);
 
         if (utilisateur == null || !motDePasseCorrect) {
-            utilisateurRepository.enregistrerEchec(request.email());
+            enregistrerEchec(request.email());
             throw identifiantsInvalides();
         }
         // Utilisateur lu en base : son id est toujours renseigné
         Long id = Objects.requireNonNull(utilisateur.getId());
-        if (utilisateurRepository.reinitialiserEssais(id) == 0) {
+        if (utilisateurRepository.reinitialiserEssais(id, horloge.instant()) == 0) {
             throw identifiantsInvalides();
         }
         return id;
@@ -93,13 +101,18 @@ public class UtilisateurService {
         Utilisateur utilisateur = getUtilisateur(id);
 
         if (!passwordEncoder.matches(request.motDePasse(), utilisateur.getMotDePasse())) {
-            utilisateurRepository.enregistrerEchec(utilisateur.getEmail());
+            enregistrerEchec(utilisateur.getEmail());
             throw suppressionRefusee();
         }
-        if (utilisateurRepository.deleteUtilisateurById(id) == 0) {
+        if (utilisateurRepository.deleteUtilisateurById(id, horloge.instant()) == 0) {
             // Compte bloqué, ou déjà supprimé par une requête simultanée
             throw utilisateurRepository.existsById(id) ? suppressionRefusee() : compteIndisponible();
         }
+    }
+
+    private void enregistrerEchec(String email) {
+        Instant maintenant = horloge.instant();
+        utilisateurRepository.enregistrerEchec(email, maintenant, maintenant.plus(DUREE_BLOCAGE));
     }
 
     private Utilisateur getUtilisateur(Long id) {

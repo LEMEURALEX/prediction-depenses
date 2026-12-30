@@ -5,6 +5,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.github.lemeuralex.prediction_depenses.TestcontainersConfiguration;
 import jakarta.persistence.EntityManager;
+import java.time.Duration;
+import java.time.Instant;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -20,6 +23,9 @@ import org.springframework.dao.DataIntegrityViolationException;
 class UtilisateurRepositoryTest {
 
     private static final String EMPREINTE = "$2a$10$empreinte";
+    private static final Instant MAINTENANT = Instant.parse("2026-12-30T10:00:00Z");
+    private static final Instant FIN_BLOCAGE = Instant.parse("2026-12-30T10:15:00Z");
+    private static final Instant JUSTE_AVANT_FIN = FIN_BLOCAGE.minusMillis(1);
 
     @Autowired
     private UtilisateurRepository utilisateurRepository;
@@ -39,6 +45,7 @@ class UtilisateurRepositoryTest {
 
                 assertThat(relu.getEmail()).isEqualTo("alice@exemple.fr");
                 assertThat(relu.getMotDePasse()).isEqualTo(EMPREINTE);
+                assertThat(relu.getBloqueJusqua()).isNull();
             }
 
             @Test
@@ -147,24 +154,44 @@ class UtilisateurRepositoryTest {
             void quatrieme_echec_sans_blocage() {
                 echouer(4);
 
-                verifierEtat(idAlice, true, 4);
-                verifierEtat(idBob, true, 0);
+                verifierEtat(idAlice, null, 4);
+                verifierEtat(idBob, null, 0);
             }
 
             @Test
             void cinquieme_echec_avec_blocage_et_compteur_a_zero() {
                 echouer(5);
 
-                verifierEtat(idAlice, false, 0);
-                verifierEtat(idBob, true, 0);
+                verifierEtat(idAlice, FIN_BLOCAGE, 0);
+                verifierEtat(idBob, null, 0);
             }
 
             @Test
             void compteur_reinitialise() {
                 echouer(4);
 
-                assertThat(utilisateurRepository.reinitialiserEssais(idAlice)).isEqualTo(1);
-                verifierEtat(idAlice, true, 0);
+                assertThat(utilisateurRepository.reinitialiserEssais(idAlice, MAINTENANT))
+                        .isEqualTo(1);
+                verifierEtat(idAlice, null, 0);
+            }
+
+            @Test
+            void blocage_efface_a_expiration() {
+                echouer(5);
+
+                assertThat(utilisateurRepository.reinitialiserEssais(idAlice, FIN_BLOCAGE))
+                        .isEqualTo(1);
+                verifierEtat(idAlice, null, 0);
+            }
+
+            @Test
+            void echec_compte_a_expiration() {
+                echouer(5);
+
+                echouerA(FIN_BLOCAGE);
+
+                // Date passée conservée, sans effet
+                verifierEtat(idAlice, FIN_BLOCAGE, 1);
             }
         }
 
@@ -173,11 +200,14 @@ class UtilisateurRepositoryTest {
 
             @Test
             void compte_bloque() {
-                echouer(6);
+                echouer(5);
 
-                assertThat(utilisateurRepository.reinitialiserEssais(idAlice)).isZero();
-                assertThat(utilisateurRepository.deleteUtilisateurById(idAlice)).isZero();
-                verifierEtat(idAlice, false, 0);
+                echouerA(JUSTE_AVANT_FIN);
+                assertThat(utilisateurRepository.reinitialiserEssais(idAlice, JUSTE_AVANT_FIN))
+                        .isZero();
+                assertThat(utilisateurRepository.deleteUtilisateurById(idAlice, JUSTE_AVANT_FIN))
+                        .isZero();
+                verifierEtat(idAlice, FIN_BLOCAGE, 0);
             }
 
             @ParameterizedTest
@@ -192,14 +222,18 @@ class UtilisateurRepositoryTest {
 
         private void echouer(int nombre) {
             for (int i = 0; i < nombre; i++) {
-                utilisateurRepository.enregistrerEchec("alice@exemple.fr");
+                echouerA(MAINTENANT);
             }
         }
 
-        private void verifierEtat(Long id, boolean autorise, int essaisRates) {
+        private void echouerA(Instant instant) {
+            utilisateurRepository.enregistrerEchec("alice@exemple.fr", instant, instant.plus(Duration.ofMinutes(15)));
+        }
+
+        private void verifierEtat(Long id, @Nullable Instant bloqueJusqua, int essaisRates) {
             entityManager.clear();
             Utilisateur relu = utilisateurRepository.findById(id).orElseThrow();
-            assertThat(relu.isAutorise()).isEqualTo(autorise);
+            assertThat(relu.getBloqueJusqua()).isEqualTo(bloqueJusqua);
             assertThat(relu.getEssaisRates()).isEqualTo(essaisRates);
         }
     }
@@ -217,7 +251,8 @@ class UtilisateurRepositoryTest {
                 Long idBob = enregistrerEtRelire(new Utilisateur("bob@exemple.fr", EMPREINTE))
                         .getId();
 
-                assertThat(utilisateurRepository.deleteUtilisateurById(idAlice)).isEqualTo(1);
+                assertThat(utilisateurRepository.deleteUtilisateurById(idAlice, MAINTENANT))
+                        .isEqualTo(1);
 
                 entityManager.clear();
                 assertThat(utilisateurRepository.existsById(idAlice)).isFalse();
@@ -231,7 +266,8 @@ class UtilisateurRepositoryTest {
             @Test
             void id_inconnu() {
                 // Les ids générés commencent à 1
-                assertThat(utilisateurRepository.deleteUtilisateurById(0L)).isZero();
+                assertThat(utilisateurRepository.deleteUtilisateurById(0L, MAINTENANT))
+                        .isZero();
             }
         }
     }
