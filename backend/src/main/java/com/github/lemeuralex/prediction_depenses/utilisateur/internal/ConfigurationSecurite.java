@@ -69,14 +69,14 @@ class ConfigurationSecurite {
             JwtDecoder jwtDecoder, AuthenticationEntryPoint nonAuthentifie) {
         BearerTokenAuthenticationFilter filtre =
                 new BearerTokenAuthenticationFilter(new ProviderManager(new JwtAuthenticationProvider(jwtDecoder)));
-        filtre.setBearerTokenResolver(ConfigurationSecurite::readJeton);
+        filtre.setBearerTokenResolver(ConfigurationSecurite::lireJeton);
         filtre.setAuthenticationEntryPoint(nonAuthentifie);
         return filtre;
     }
 
     /** Ignoré sur les endpoints publics : un cookie invalide ne doit pas empêcher de se connecter. */
     @Nullable
-    private static String readJeton(HttpServletRequest request) {
+    private static String lireJeton(HttpServletRequest request) {
         if (ENDPOINTS_PUBLICS.matches(request)) {
             return null;
         }

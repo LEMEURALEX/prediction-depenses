@@ -22,11 +22,11 @@ public record UtilisateurRequest(
     public UtilisateurRequest {
         // Email absent du JSON : signalé ensuite par @NotBlank
         if (email != null) {
-            email = normalizeEmail(email);
+            email = normaliserEmail(email);
         }
     }
 
-    static String normalizeEmail(String email) {
+    static String normaliserEmail(String email) {
         return email.strip().toLowerCase(Locale.ROOT);
     }
 

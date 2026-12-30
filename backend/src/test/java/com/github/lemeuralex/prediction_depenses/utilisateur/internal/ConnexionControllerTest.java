@@ -52,7 +52,7 @@ class ConnexionControllerTest {
 
             @Test
             void identifiants_valides() throws Exception {
-                given(utilisateurService.authenticate(new ConnexionRequest("alice@exemple.fr", "correct cheval pile")))
+                given(utilisateurService.authentifier(new ConnexionRequest("alice@exemple.fr", "correct cheval pile")))
                         .willReturn(7L);
                 given(jetonConnexion.createJeton(7L)).willReturn("jeton-signe");
 
@@ -68,7 +68,7 @@ class ConnexionControllerTest {
 
             @Test
             void identifiants_invalides() throws Exception {
-                given(utilisateurService.authenticate(new ConnexionRequest("alice@exemple.fr", "mauvais")))
+                given(utilisateurService.authentifier(new ConnexionRequest("alice@exemple.fr", "mauvais")))
                         .willThrow(new BadCredentialsException("Identifiants invalides"));
 
                 connecter("alice@exemple.fr", "mauvais")

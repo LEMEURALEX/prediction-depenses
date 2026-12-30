@@ -23,18 +23,18 @@ class ConnexionController {
 
     /** Le jeton n'est que dans le cookie, jamais dans le corps de la réponse. */
     @PostMapping("/connexion")
-    public ResponseEntity<Void> connect(@Valid @RequestBody ConnexionRequest request) {
-        Long idUtilisateur = utilisateurService.authenticate(request);
-        return respondWithCookie(cookieConnexion.createCookie(jetonConnexion.createJeton(idUtilisateur)));
+    public ResponseEntity<Void> connecter(@Valid @RequestBody ConnexionRequest request) {
+        Long idUtilisateur = utilisateurService.authentifier(request);
+        return repondreAvecCookie(cookieConnexion.createCookie(jetonConnexion.createJeton(idUtilisateur)));
     }
 
     /** Le serveur ne garde aucun état : un jeton copié ailleurs reste valable jusqu'à son expiration. */
     @PostMapping("/deconnexion")
-    public ResponseEntity<Void> disconnect() {
-        return respondWithCookie(cookieConnexion.deleteCookie());
+    public ResponseEntity<Void> deconnecter() {
+        return repondreAvecCookie(cookieConnexion.deleteCookie());
     }
 
-    private static ResponseEntity<Void> respondWithCookie(ResponseCookie cookie) {
+    private static ResponseEntity<Void> repondreAvecCookie(ResponseCookie cookie) {
         return ResponseEntity.noContent()
                 .header(HttpHeaders.SET_COOKIE, cookie.toString())
                 .build();

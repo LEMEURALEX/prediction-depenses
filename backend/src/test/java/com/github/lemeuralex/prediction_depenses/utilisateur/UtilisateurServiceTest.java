@@ -75,7 +75,7 @@ class UtilisateurServiceTest {
             void identifiants_valides() {
                 enregistrerAlice();
 
-                assertThat(service.authenticate(new ConnexionRequest("Alice@exemple.fr", MOT_DE_PASSE)))
+                assertThat(service.authentifier(new ConnexionRequest("Alice@exemple.fr", MOT_DE_PASSE)))
                         .isEqualTo(7L);
             }
 
@@ -166,7 +166,7 @@ class UtilisateurServiceTest {
     }
 
     private void verifierRefus(String email, String motDePasse) {
-        assertThatThrownBy(() -> service.authenticate(new ConnexionRequest(email, motDePasse)))
+        assertThatThrownBy(() -> service.authentifier(new ConnexionRequest(email, motDePasse)))
                 .isInstanceOf(BadCredentialsException.class)
                 .hasMessage("Identifiants invalides");
     }

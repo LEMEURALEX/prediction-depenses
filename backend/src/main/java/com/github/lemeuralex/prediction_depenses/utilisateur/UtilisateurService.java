@@ -23,12 +23,12 @@ public class UtilisateurService {
     public UtilisateurService(UtilisateurRepository utilisateurRepository, PasswordEncoder passwordEncoder) {
         this.utilisateurRepository = utilisateurRepository;
         this.passwordEncoder = passwordEncoder;
-        this.empreinteFactice = calculateEmpreinte("mot de passe factice");
+        this.empreinteFactice = calculerEmpreinte("mot de passe factice");
     }
 
     @Transactional
     public UtilisateurResponse createUtilisateur(UtilisateurRequest request) {
-        Utilisateur utilisateur = new Utilisateur(request.email(), calculateEmpreinte(request.motDePasse()));
+        Utilisateur utilisateur = new Utilisateur(request.email(), calculerEmpreinte(request.motDePasse()));
 
         // Email déjà utilisé : refusé par la contrainte d'unicité, même pour deux requêtes simultanées
         utilisateurRepository.save(utilisateur);
@@ -43,7 +43,7 @@ public class UtilisateurService {
      * deux cas, car sa durée suffirait à révéler les emails inscrits.
      */
     @Transactional(readOnly = true)
-    public Long authenticate(ConnexionRequest request) {
+    public Long authentifier(ConnexionRequest request) {
         Utilisateur utilisateur =
                 utilisateurRepository.findByEmail(request.email()).orElse(null);
         String empreinte = utilisateur == null ? empreinteFactice : utilisateur.getMotDePasse();
@@ -74,7 +74,7 @@ public class UtilisateurService {
                 .orElseThrow(() -> new AuthenticationCredentialsNotFoundException("Utilisateur du jeton absent"));
     }
 
-    private String calculateEmpreinte(String motDePasse) {
+    private String calculerEmpreinte(String motDePasse) {
         // encode ne renvoie null que pour un mot de passe null
         return Objects.requireNonNull(passwordEncoder.encode(motDePasse));
     }
