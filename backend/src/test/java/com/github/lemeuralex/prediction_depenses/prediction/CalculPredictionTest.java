@@ -35,7 +35,7 @@ class CalculPredictionTest {
 
         @Test
         void fixes_sans_ponctuel() {
-            Prediction prediction = calculer(Map.of(
+            Prediction prediction = calculate(Map.of(
                     JANVIER, List.of(salaire("2000"), fixe("650", Categorie.BESOIN))));
 
             assertThat(prediction.budget()).isEqualTo(new BudgetMensuel(
@@ -53,7 +53,7 @@ class CalculPredictionTest {
 
         @Test
         void restaurants_90_60_30() {
-            Prediction prediction = calculer(Map.of(
+            Prediction prediction = calculate(Map.of(
                     OCTOBRE, List.of(ponctuel("90", Categorie.ENVIE)),
                     NOVEMBRE, List.of(ponctuel("60", Categorie.ENVIE)),
                     DECEMBRE, List.of(ponctuel("30", Categorie.ENVIE))));
@@ -63,7 +63,7 @@ class CalculPredictionTest {
 
         @Test
         void ponctuel_100_sur_un_seul_mois() {
-            Prediction prediction = calculer(Map.of(
+            Prediction prediction = calculate(Map.of(
                     NOVEMBRE, List.of(ponctuel("100", Categorie.BESOIN))));
 
             assertThat(prediction.budget().reel()).isEqualTo(repartition("33.33", "0.00", "0.00"));
@@ -74,8 +74,8 @@ class CalculPredictionTest {
             MouvementResponse termine = new MouvementResponse(1L, "Abonnement", new BigDecimal("50"), Sens.DEPENSE,
                     Recurrence.FIXE, Categorie.ENVIE, LocalDate.of(2026, 1, 1), LocalDate.of(2026, 12, 31));
 
-            // La recherche par mois ne le renvoie plus en janvier
-            Prediction prediction = calculer(Map.of(
+            // Absent de janvier : exclu par la recherche par mois, testée dans MouvementsDuMoisTest
+            Prediction prediction = calculate(Map.of(
                     DECEMBRE, List.of(termine, fixe("650", Categorie.BESOIN)),
                     JANVIER, List.of(fixe("650", Categorie.BESOIN))));
 
@@ -86,19 +86,19 @@ class CalculPredictionTest {
         void prime_ponctuelle_sur_trois_mois_precedents() {
             MouvementResponse prime = mouvement("300", Sens.ENTREE, Recurrence.PONCTUEL, null);
 
-            Prediction prediction = calculer(Map.of(
+            Prediction prediction = calculate(Map.of(
                     OCTOBRE, List.of(prime),
                     NOVEMBRE, List.of(prime),
                     DECEMBRE, List.of(prime),
                     JANVIER, List.of(salaire("2000"))));
 
-            assertThat(prediction).isEqualTo(calculer(Map.of(JANVIER, List.of(salaire("2000")))));
+            assertThat(prediction).isEqualTo(calculate(Map.of(JANVIER, List.of(salaire("2000")))));
             assertThat(prediction.budget().revenus()).isEqualTo(new BigDecimal("2000.00"));
         }
 
         @Test
-        void ponctuel_du_mois_predit_ignore() {
-            Prediction prediction = calculer(Map.of(
+        void ponctuel_mois_predit_ignore() {
+            Prediction prediction = calculate(Map.of(
                     JANVIER, List.of(fixe("650", Categorie.BESOIN), ponctuel("80", Categorie.BESOIN))));
 
             assertThat(prediction.budget().reel()).isEqualTo(repartition("650.00", "0.00", "0.00"));
@@ -106,7 +106,7 @@ class CalculPredictionTest {
 
         @Test
         void ponctuel_quatre_mois_avant() {
-            Prediction prediction = calculer(Map.of(
+            Prediction prediction = calculate(Map.of(
                     SEPTEMBRE, List.of(ponctuel("90", Categorie.ENVIE))));
 
             assertThat(prediction.budget().reel()).isEqualTo(repartition("0.00", "0.00", "0.00"));
@@ -116,14 +116,14 @@ class CalculPredictionTest {
 
         @Test
         void ponctuel_sept_mois_avant() {
-            Prediction prediction = calculer(Map.of(JUIN, List.of(ponctuel("90", Categorie.ENVIE))));
+            Prediction prediction = calculate(Map.of(JUIN, List.of(ponctuel("90", Categorie.ENVIE))));
 
-            assertThat(prediction).isEqualTo(calculer(Map.of()));
+            assertThat(prediction).isEqualTo(calculate(Map.of()));
         }
 
         @Test
         void tendance_six_mois() {
-            Prediction prediction = calculer(Map.of(
+            Prediction prediction = calculate(Map.of(
                     JUILLET, List.of(ponctuel("10", Categorie.ENVIE)),
                     AOUT, List.of(ponctuel("20", Categorie.ENVIE)),
                     SEPTEMBRE, List.of(ponctuel("60", Categorie.ENVIE)),
@@ -140,7 +140,7 @@ class CalculPredictionTest {
         @Test
         void fixe_et_ponctuels_meme_categorie() {
             // 40.50 + 19.50 en décembre -> moyenne 20.00, ajoutée au FIXE de janvier
-            Prediction prediction = calculer(Map.of(
+            Prediction prediction = calculate(Map.of(
                     DECEMBRE, List.of(
                             fixe("650", Categorie.BESOIN),
                             ponctuel("40.50", Categorie.BESOIN),
@@ -151,7 +151,7 @@ class CalculPredictionTest {
         }
     }
 
-    private static Prediction calculer(Map<YearMonth, List<MouvementResponse>> mouvementsParMois) {
+    private static Prediction calculate(Map<YearMonth, List<MouvementResponse>> mouvementsParMois) {
         return CalculPrediction.calculatePrediction(JANVIER, mouvementsParMois);
     }
 

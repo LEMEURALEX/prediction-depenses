@@ -28,7 +28,7 @@ class PredictionServiceTest {
     class Accepte {
 
         @Test
-        void mouvements_du_mois_et_des_six_precedents() {
+        void mois_predit_et_six_precedents() {
             // Premier et dernier mois d'historique, puis mois prédit ; les autres mois sont vides
             given(mouvementService.findMouvementsByMois(YearMonth.of(2026, 7))).willReturn(List.of(
                     restaurant("30.00", LocalDate.of(2026, 7, 10))));
