@@ -196,6 +196,8 @@ class UtilisateurServiceTest {
                 service.deleteUtilisateurConnecte(new SuppressionCompteRequest(MOT_DE_PASSE));
 
                 verify(repository).deleteUtilisateurById(7L);
+                // Sinon, un compte recréé avec le même email hériterait des essais
+                verify(limiteEssais).reinitialiser(EMAIL);
             }
         }
 
