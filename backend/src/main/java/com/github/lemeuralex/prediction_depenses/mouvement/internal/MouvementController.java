@@ -26,7 +26,7 @@ import lombok.RequiredArgsConstructor;
 @RestController
 @RequestMapping("/api/mouvements")
 @RequiredArgsConstructor
-public class MouvementController {
+class MouvementController {
 
     private final MouvementService mouvementService;
 

@@ -16,7 +16,7 @@ import lombok.RequiredArgsConstructor;
 @RestController
 @RequestMapping("/api/budget")
 @RequiredArgsConstructor
-public class BudgetController {
+class BudgetController {
 
     private final BudgetService budgetService;
 
