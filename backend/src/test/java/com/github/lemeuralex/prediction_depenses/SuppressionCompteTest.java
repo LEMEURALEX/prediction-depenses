@@ -61,11 +61,15 @@ class SuppressionCompteTest {
 
     private Cookie jetonAlice;
     private Cookie jetonBob;
+    private Long idAlice;
+    private Long idBob;
 
     @BeforeEach
     void preparer() throws Exception {
         inscrire(ALICE);
         inscrire(BOB);
+        idAlice = chercherId(ALICE);
+        idBob = chercherId(BOB);
         jetonAlice = seConnecter(ALICE);
         jetonBob = seConnecter(BOB);
         createMouvement(jetonAlice, "loyer Alice");
@@ -110,8 +114,6 @@ class SuppressionCompteTest {
 
         @Test
         void autre_utilisateur_dans_json_ignore() throws Exception {
-            Long idBob = jdbcTemplate.queryForObject("select id from utilisateur where email = ?", Long.class, BOB);
-
             supprimer(jetonAlice, """
                     { "motDePasse": "correct cheval pile", "id": %d, "email": "bob@exemple.fr" }
                     """.formatted(idBob)).andExpect(status().isNoContent());
@@ -181,10 +183,14 @@ class SuppressionCompteTest {
         }
 
         @Test
-        void ancien_jeton_apres_suppression() throws Exception {
+        void ancien_jeton_sur_toute_api() throws Exception {
             supprimer(jetonAlice, CORPS_VALIDE).andExpect(status().isNoContent());
 
-            mockMvc.perform(get("/api/utilisateurs/moi").cookie(jetonAlice)).andExpect(status().isUnauthorized());
+            for (String url : List.of(
+                    "/api/utilisateurs/moi", "/api/mouvements", "/api/budget/2026-12", "/api/prediction/2027-01")) {
+                mockMvc.perform(get(url).cookie(jetonAlice)).andExpect(status().isUnauthorized());
+            }
+            envoyerMouvement(jetonAlice, "loyer Alice").andExpect(status().isUnauthorized());
             supprimer(jetonAlice, CORPS_VALIDE).andExpect(status().isUnauthorized());
         }
     }
@@ -210,12 +216,19 @@ class SuppressionCompteTest {
         assertThat(libelles()).containsExactly("loyer Bob");
     }
 
-    private List<String> emails() {
-        return jdbcTemplate.queryForList("select email from utilisateur", String.class);
+    private Long chercherId(String email) {
+        return jdbcTemplate.queryForObject("select id from utilisateur where email = ?", Long.class, email);
     }
 
+    private List<String> emails() {
+        return jdbcTemplate.queryForList(
+                "select email from utilisateur where id in (?, ?)", String.class, idAlice, idBob);
+    }
+
+    /** Par id relevé avant la suppression : un mouvement resté sans son propriétaire serait détecté. */
     private List<String> libelles() {
-        return jdbcTemplate.queryForList("select libelle from mouvement", String.class);
+        return jdbcTemplate.queryForList(
+                "select libelle from mouvement where utilisateur_id in (?, ?)", String.class, idAlice, idBob);
     }
 
     private ResultActions supprimer(Cookie jeton, String corps) throws Exception {
@@ -250,11 +263,15 @@ class SuppressionCompteTest {
     }
 
     private void createMouvement(Cookie jeton, String libelle) throws Exception {
-        mockMvc.perform(post("/api/mouvements")
-                        .cookie(jeton)
-                        .with(jetonCsrf(mockMvc))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
+        envoyerMouvement(jeton, libelle).andExpect(status().isCreated());
+    }
+
+    private ResultActions envoyerMouvement(Cookie jeton, String libelle) throws Exception {
+        return mockMvc.perform(post("/api/mouvements")
+                .cookie(jeton)
+                .with(jetonCsrf(mockMvc))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
                                 {
                                   "libelle": "%s",
                                   "montant": 700.00,
@@ -263,7 +280,6 @@ class SuppressionCompteTest {
                                   "categorie": "BESOIN",
                                   "dateMouvement": "2026-12-05"
                                 }
-                                """.formatted(libelle)))
-                .andExpect(status().isCreated());
+                                """.formatted(libelle)));
     }
 }

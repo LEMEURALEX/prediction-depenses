@@ -1,6 +1,7 @@
 package com.github.lemeuralex.prediction_depenses.utilisateur;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -90,6 +91,13 @@ class UtilisateurServiceTest {
             }
 
             @Test
+            void compte_existant() {
+                given(repository.existsById(7L)).willReturn(true);
+
+                assertThatCode(() -> service.verifierCompteExistant(7L)).doesNotThrowAnyException();
+            }
+
+            @Test
             void utilisateur_connecte() {
                 Utilisateur alice = alice();
                 given(repository.findById(7L)).willReturn(Optional.of(alice));
@@ -125,6 +133,12 @@ class UtilisateurServiceTest {
             @Test
             void contexte_vide() {
                 assertThatThrownBy(service::getIdUtilisateurConnecte)
+                        .isInstanceOf(AuthenticationCredentialsNotFoundException.class);
+            }
+
+            @Test
+            void compte_inexistant() {
+                assertThatThrownBy(() -> service.verifierCompteExistant(7L))
                         .isInstanceOf(AuthenticationCredentialsNotFoundException.class);
             }
 

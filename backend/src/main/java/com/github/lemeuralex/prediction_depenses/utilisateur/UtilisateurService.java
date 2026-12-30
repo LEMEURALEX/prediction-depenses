@@ -71,6 +71,14 @@ public class UtilisateurService {
         return UtilisateurResponse.from(getUtilisateur(getIdUtilisateurConnecte()));
     }
 
+    /** Refuse un jeton encore valide dont le compte n'existe plus. */
+    @Transactional(readOnly = true)
+    public void verifierCompteExistant(Long id) {
+        if (!utilisateurRepository.existsById(id)) {
+            throw compteAbsent();
+        }
+    }
+
     /** Supprime le compte connecté et toutes ses données, après confirmation par le mot de passe. */
     @Transactional
     public void deleteUtilisateurConnecte(SuppressionCompteRequest request) {

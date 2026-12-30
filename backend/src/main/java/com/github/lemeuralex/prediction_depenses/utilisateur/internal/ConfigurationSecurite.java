@@ -1,5 +1,6 @@
 package com.github.lemeuralex.prediction_depenses.utilisateur.internal;
 
+import com.github.lemeuralex.prediction_depenses.utilisateur.UtilisateurService;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import org.jspecify.annotations.Nullable;
@@ -12,6 +13,7 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationProvider;
 import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
@@ -38,6 +40,7 @@ class ConfigurationSecurite {
     SecurityFilterChain securityFilterChain(
             HttpSecurity http,
             JwtDecoder jwtDecoder,
+            UtilisateurService utilisateurService,
             @Qualifier("handlerExceptionResolver") HandlerExceptionResolver resolveurErreurs) {
         // Les filtres s'exécutent avant les controllers : sans ce relais, GestionnaireErreurs ne verrait pas leurs
         // erreurs
@@ -57,7 +60,7 @@ class ConfigurationSecurite {
                 .logout(AbstractHttpConfigurer::disable)
                 .exceptionHandling(erreurs ->
                         erreurs.authenticationEntryPoint(nonAuthentifie).accessDeniedHandler(accesRefuse))
-                .addFilter(filtreJeton(jwtDecoder, nonAuthentifie))
+                .addFilter(filtreJeton(fournisseurJeton(jwtDecoder, utilisateurService), nonAuthentifie))
                 .build();
     }
 
@@ -67,14 +70,27 @@ class ConfigurationSecurite {
      * <p>Pas de {@code @Bean} : Spring Boot enregistrerait aussi ce filtre en dehors de la chaîne de sécurité.
      */
     private static BearerTokenAuthenticationFilter filtreJeton(
-            JwtDecoder jwtDecoder, AuthenticationEntryPoint nonAuthentifie) {
+            JwtAuthenticationProvider fournisseurJeton, AuthenticationEntryPoint nonAuthentifie) {
         BearerTokenAuthenticationConverter lecteurJeton = new BearerTokenAuthenticationConverter();
         lecteurJeton.setBearerTokenResolver(ConfigurationSecurite::lireJeton);
 
-        BearerTokenAuthenticationFilter filtre = new BearerTokenAuthenticationFilter(
-                new ProviderManager(new JwtAuthenticationProvider(jwtDecoder)), lecteurJeton);
+        BearerTokenAuthenticationFilter filtre =
+                new BearerTokenAuthenticationFilter(new ProviderManager(fournisseurJeton), lecteurJeton);
         filtre.setAuthenticationEntryPoint(nonAuthentifie);
         return filtre;
+    }
+
+    /** Vérifie aussi que le compte existe encore : sans cela, un jeton survivrait à la suppression du compte. */
+    private static JwtAuthenticationProvider fournisseurJeton(
+            JwtDecoder jwtDecoder, UtilisateurService utilisateurService) {
+        JwtAuthenticationConverter convertisseur = new JwtAuthenticationConverter();
+
+        JwtAuthenticationProvider fournisseur = new JwtAuthenticationProvider(jwtDecoder);
+        fournisseur.setJwtAuthenticationConverter(jeton -> {
+            utilisateurService.verifierCompteExistant(Long.valueOf(jeton.getSubject()));
+            return convertisseur.convert(jeton);
+        });
+        return fournisseur;
     }
 
     /** Ignoré sur les endpoints publics : un cookie invalide ne doit pas empêcher de se connecter. */
