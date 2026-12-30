@@ -13,6 +13,7 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationProvider;
+import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
@@ -67,9 +68,11 @@ class ConfigurationSecurite {
      */
     private static BearerTokenAuthenticationFilter filtreJeton(
             JwtDecoder jwtDecoder, AuthenticationEntryPoint nonAuthentifie) {
-        BearerTokenAuthenticationFilter filtre =
-                new BearerTokenAuthenticationFilter(new ProviderManager(new JwtAuthenticationProvider(jwtDecoder)));
-        filtre.setBearerTokenResolver(ConfigurationSecurite::lireJeton);
+        BearerTokenAuthenticationConverter lecteurJeton = new BearerTokenAuthenticationConverter();
+        lecteurJeton.setBearerTokenResolver(ConfigurationSecurite::lireJeton);
+
+        BearerTokenAuthenticationFilter filtre = new BearerTokenAuthenticationFilter(
+                new ProviderManager(new JwtAuthenticationProvider(jwtDecoder)), lecteurJeton);
         filtre.setAuthenticationEntryPoint(nonAuthentifie);
         return filtre;
     }
