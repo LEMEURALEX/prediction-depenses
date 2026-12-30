@@ -123,6 +123,38 @@ class UtilisateurRepositoryTest {
         }
     }
 
+    @Nested
+    class Delete {
+
+        @Nested
+        class Accepte {
+
+            @Test
+            void id_connu_sans_toucher_autre_utilisateur() {
+                Long idAlice = enregistrerEtRelire(new Utilisateur("alice@exemple.fr", EMPREINTE))
+                        .getId();
+                enregistrerEtRelire(new Utilisateur("bob@exemple.fr", EMPREINTE));
+
+                assertThat(utilisateurRepository.deleteUtilisateurById(idAlice)).isEqualTo(1);
+
+                entityManager.clear();
+                assertThat(utilisateurRepository.findAll())
+                        .extracting(Utilisateur::getEmail)
+                        .containsExactly("bob@exemple.fr");
+            }
+        }
+
+        @Nested
+        class Refuse {
+
+            @Test
+            void id_inconnu() {
+                // Les ids générés commencent à 1
+                assertThat(utilisateurRepository.deleteUtilisateurById(0L)).isZero();
+            }
+        }
+    }
+
     private void verifierRefus(Utilisateur utilisateur, String cause) {
         assertThatThrownBy(() -> utilisateurRepository.saveAndFlush(utilisateur))
                 .isInstanceOf(DataIntegrityViolationException.class)

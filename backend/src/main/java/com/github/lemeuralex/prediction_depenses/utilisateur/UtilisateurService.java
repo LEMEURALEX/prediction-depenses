@@ -3,6 +3,7 @@ package com.github.lemeuralex.prediction_depenses.utilisateur;
 import com.github.lemeuralex.prediction_depenses.utilisateur.internal.Utilisateur;
 import com.github.lemeuralex.prediction_depenses.utilisateur.internal.UtilisateurRepository;
 import java.util.Objects;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -67,11 +68,30 @@ public class UtilisateurService {
 
     @Transactional(readOnly = true)
     public UtilisateurResponse getUtilisateurConnecte() {
-        return utilisateurRepository
-                .findById(getIdUtilisateurConnecte())
-                .map(UtilisateurResponse::from)
-                // Compte supprimé depuis la création du jeton : il faut se reconnecter
-                .orElseThrow(() -> new AuthenticationCredentialsNotFoundException("Utilisateur du jeton absent"));
+        return UtilisateurResponse.from(getUtilisateur(getIdUtilisateurConnecte()));
+    }
+
+    /** Supprime le compte connecté et toutes ses données, après confirmation par le mot de passe. */
+    @Transactional
+    public void deleteUtilisateurConnecte(SuppressionCompteRequest request) {
+        Long id = getIdUtilisateurConnecte();
+
+        if (!passwordEncoder.matches(request.motDePasse(), getUtilisateur(id).getMotDePasse())) {
+            // Même réponse que tout autre accès refusé : la cause n'est pas révélée
+            throw new AccessDeniedException("Mot de passe incorrect");
+        }
+        if (utilisateurRepository.deleteUtilisateurById(id) == 0) {
+            throw compteAbsent();
+        }
+    }
+
+    private Utilisateur getUtilisateur(Long id) {
+        return utilisateurRepository.findById(id).orElseThrow(UtilisateurService::compteAbsent);
+    }
+
+    /** Compte supprimé depuis la création du jeton : il faut se reconnecter. */
+    private static AuthenticationCredentialsNotFoundException compteAbsent() {
+        return new AuthenticationCredentialsNotFoundException("Utilisateur du jeton absent");
     }
 
     private String calculerEmpreinte(String motDePasse) {
