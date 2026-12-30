@@ -1,6 +1,5 @@
 package com.github.lemeuralex.prediction_depenses.utilisateur.internal;
 
-import java.time.Clock;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -12,10 +11,5 @@ class ConfigurationMotDePasse {
     @Bean
     PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
-    }
-
-    @Bean
-    LimiteEssais limiteEssais() {
-        return new LimiteEssais(Clock.systemUTC());
     }
 }

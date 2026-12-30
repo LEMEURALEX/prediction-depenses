@@ -75,7 +75,7 @@ class PanneBaseAuthentificationTest {
         @ParameterizedTest
         @MethodSource("pannes")
         void erreur_interne_sans_message_sql(RuntimeException panne, CapturedOutput logs) throws Exception {
-            willThrow(panne).given(utilisateurService).verifierCompteExistant(1L);
+            willThrow(panne).given(utilisateurService).verifierCompteAutorise(1L);
 
             Cookie jeton = cookieJetonValide(jwtEncoder, 1L);
 

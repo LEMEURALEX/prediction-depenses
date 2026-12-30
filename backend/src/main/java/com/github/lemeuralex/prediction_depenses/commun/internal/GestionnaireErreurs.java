@@ -1,7 +1,6 @@
 package com.github.lemeuralex.prediction_depenses.commun.internal;
 
 import com.github.lemeuralex.prediction_depenses.commun.RessourceIntrouvableException;
-import com.github.lemeuralex.prediction_depenses.commun.TropDeTentativesException;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.Objects;
@@ -17,6 +16,7 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
 import org.springframework.validation.method.ParameterValidationResult;
@@ -74,13 +74,20 @@ public class GestionnaireErreurs extends ResponseEntityExceptionHandler {
         return probleme;
     }
 
-    /** Même réponse quelle que soit la cause : le détail aiderait à deviner un compte ou un jeton. */
+    /**
+     * Même réponse quelle que soit la cause : la préciser aiderait à deviner un compte ou un jeton. Le détail ajouté aux
+     * identifiants refusés est donc le même pour tous, accès bloqué ou non.
+     */
     @ExceptionHandler
     ProblemDetail gererNonAuthentifie(AuthenticationException exception) {
         log.debug("Authentification refusée : {}", exception.getClass().getSimpleName());
 
         ProblemDetail probleme = ProblemDetail.forStatus(HttpStatus.UNAUTHORIZED);
         probleme.setTitle("Authentification refusée");
+        if (exception instanceof BadCredentialsException) {
+            probleme.setDetail(
+                    "Identifiants invalides ou accès bloqué : après plusieurs échecs, contactez un administrateur");
+        }
         return probleme;
     }
 
@@ -92,18 +99,6 @@ public class GestionnaireErreurs extends ResponseEntityExceptionHandler {
         ProblemDetail probleme = ProblemDetail.forStatus(HttpStatus.FORBIDDEN);
         probleme.setTitle("Accès refusé");
         return probleme;
-    }
-
-    @ExceptionHandler
-    ResponseEntity<ProblemDetail> gererTropDeTentatives(TropDeTentativesException exception) {
-        ProblemDetail probleme = ProblemDetail.forStatusAndDetail(
-                HttpStatus.TOO_MANY_REQUESTS, "Réessayez plus tard ou contactez un administrateur");
-        probleme.setTitle("Trop de tentatives");
-        // Arrondi à la seconde supérieure : réessayer après ce délai doit fonctionner
-        long secondes = exception.getAttente().plusSeconds(1).minusNanos(1).toSeconds();
-        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
-                .header(HttpHeaders.RETRY_AFTER, Long.toString(secondes))
-                .body(probleme);
     }
 
     @ExceptionHandler

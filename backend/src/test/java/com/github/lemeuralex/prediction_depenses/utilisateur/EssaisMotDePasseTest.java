@@ -2,13 +2,14 @@ package com.github.lemeuralex.prediction_depenses.utilisateur;
 
 import static com.github.lemeuralex.prediction_depenses.JetonCsrf.jetonCsrf;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.github.lemeuralex.prediction_depenses.TestcontainersConfiguration;
-import com.github.lemeuralex.prediction_depenses.utilisateur.internal.LimiteEssais;
 import com.github.lemeuralex.prediction_depenses.utilisateur.internal.UtilisateurRepository;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.AfterEach;
@@ -20,18 +21,18 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-/** Limite commune à la connexion et à la suppression du compte, avec la vraie chaîne de filtres. */
+/** Blocage après cinq échecs, commun à la connexion et à la suppression du compte, avec la vraie chaîne de filtres. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
 class EssaisMotDePasseTest {
 
     private static final String ALICE = "alice@exemple.fr";
-    private static final String INCONNU = "inconnu@exemple.fr";
     private static final String MOT_DE_PASSE = "correct cheval pile";
     private static final String MAUVAIS_MOT_DE_PASSE = "mauvais cheval pile";
 
@@ -45,20 +46,16 @@ class EssaisMotDePasseTest {
     private UtilisateurRepository utilisateurRepository;
 
     @Autowired
-    private LimiteEssais limiteEssais;
+    private JdbcTemplate jdbcTemplate;
 
     @BeforeEach
     void preparer() {
-        // Compteurs partagés avec les autres classes de test, qui peuvent y laisser des essais
-        limiteEssais.reinitialiser(ALICE);
-        limiteEssais.reinitialiser(INCONNU);
         utilisateurService.createUtilisateur(new UtilisateurRequest(ALICE, MOT_DE_PASSE));
     }
 
     @AfterEach
     void nettoyer() {
-        limiteEssais.reinitialiser(ALICE);
-        limiteEssais.reinitialiser(INCONNU);
+        // Pas de rollback automatique sans transaction de test
         utilisateurRepository.findByEmail(ALICE).ifPresent(utilisateurRepository::delete);
     }
 
@@ -73,37 +70,50 @@ class EssaisMotDePasseTest {
             echouerConnexions(ALICE, 4);
             connecter(ALICE, MOT_DE_PASSE).andExpect(status().isNoContent());
         }
+
+        @Test
+        void compte_debloque_en_base_avec_cinq_nouveaux_essais() throws Exception {
+            echouerConnexions(ALICE, 5);
+
+            // Seul champ à modifier par l'administrateur
+            jdbcTemplate.update("update utilisateur set autorise = true where email = ?", ALICE);
+
+            echouerConnexions(ALICE, 4);
+            connecter(ALICE, MOT_DE_PASSE).andExpect(status().isNoContent());
+        }
     }
 
     @Nested
     class Refuse {
 
         @Test
-        void sixieme_connexion_meme_avec_mot_de_passe_correct() throws Exception {
+        void compte_bloque_avec_meme_reponse_que_email_inconnu() throws Exception {
             echouerConnexions(ALICE, 5);
 
-            verifierTropDeTentatives(connecter(ALICE, MOT_DE_PASSE));
+            String compteBloque = verifierConnexionRefusee(connecter(ALICE, MOT_DE_PASSE));
+            String emailInconnu = verifierConnexionRefusee(connecter("inconnu@exemple.fr", MOT_DE_PASSE));
+
+            assertThat(compteBloque).isNotEmpty().isEqualTo(emailInconnu);
+            assertThat(utilisateurRepository.findByEmail(ALICE).orElseThrow().isAutorise())
+                    .isFalse();
         }
 
         @Test
-        void email_inconnu_avec_meme_reponse() throws Exception {
+        void jeton_cree_avant_blocage() throws Exception {
+            Cookie jeton = seConnecter();
             echouerConnexions(ALICE, 5);
-            echouerConnexions(INCONNU, 5);
 
-            assertThat(verifierTropDeTentatives(connecter(INCONNU, MOT_DE_PASSE)))
-                    .isNotEmpty()
-                    .isEqualTo(verifierTropDeTentatives(connecter(ALICE, MOT_DE_PASSE)));
+            mockMvc.perform(get("/api/utilisateurs/moi").cookie(jeton)).andExpect(status().isUnauthorized());
         }
 
         @Test
         void suppression_apres_essais_sur_deux_endpoints() throws Exception {
-            Cookie jeton =
-                    connecter(ALICE, MOT_DE_PASSE).andReturn().getResponse().getCookie("JETON");
+            Cookie jeton = seConnecter();
             echouerConnexions(ALICE, 3);
             deleteCompte(jeton, MAUVAIS_MOT_DE_PASSE).andExpect(status().isForbidden());
             deleteCompte(jeton, MAUVAIS_MOT_DE_PASSE).andExpect(status().isForbidden());
 
-            verifierTropDeTentatives(deleteCompte(jeton, MOT_DE_PASSE));
+            deleteCompte(jeton, MOT_DE_PASSE).andExpect(status().isUnauthorized());
 
             assertThat(utilisateurRepository.findByEmail(ALICE)).isPresent();
         }
@@ -115,15 +125,20 @@ class EssaisMotDePasseTest {
         }
     }
 
-    private String verifierTropDeTentatives(ResultActions reponse) throws Exception {
-        var resultat = reponse.andExpect(status().isTooManyRequests())
-                .andExpect(jsonPath("$.title").value("Trop de tentatives"))
-                .andExpect(jsonPath("$.detail").value("Réessayez plus tard ou contactez un administrateur"))
+    private String verifierConnexionRefusee(ResultActions reponse) throws Exception {
+        return reponse.andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.title").value("Authentification refusée"))
+                .andExpect(jsonPath("$.detail").value(containsString("contactez un administrateur")))
                 .andExpect(cookie().doesNotExist("JETON"))
                 .andReturn()
-                .getResponse();
-        assertThat(Integer.parseInt(resultat.getHeader("Retry-After"))).isBetween(1, 900);
-        return resultat.getContentAsString();
+                .getResponse()
+                .getContentAsString();
+    }
+
+    private Cookie seConnecter() throws Exception {
+        Cookie jeton = connecter(ALICE, MOT_DE_PASSE).andReturn().getResponse().getCookie("JETON");
+        assertThat(jeton).isNotNull();
+        return jeton;
     }
 
     private ResultActions connecter(String email, String motDePasse) throws Exception {

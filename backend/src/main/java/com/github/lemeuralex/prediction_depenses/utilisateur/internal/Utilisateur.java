@@ -24,6 +24,12 @@ public class Utilisateur {
     /** Empreinte BCrypt, jamais le mot de passe saisi. */
     private String motDePasse;
 
+    /** Faux : compte bloqué, jusqu'à ce qu'un administrateur remette la valeur à vrai en base. */
+    private boolean autorise = true;
+
+    /** Échecs de mot de passe consécutifs. */
+    private int essaisRates;
+
     public Utilisateur(String email, String empreinteMotDePasse) {
         this.email = email;
         this.motDePasse = empreinteMotDePasse;

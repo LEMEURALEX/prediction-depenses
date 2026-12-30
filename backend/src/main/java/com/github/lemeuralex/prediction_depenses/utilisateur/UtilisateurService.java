@@ -1,6 +1,5 @@
 package com.github.lemeuralex.prediction_depenses.utilisateur;
 
-import com.github.lemeuralex.prediction_depenses.utilisateur.internal.LimiteEssais;
 import com.github.lemeuralex.prediction_depenses.utilisateur.internal.Utilisateur;
 import com.github.lemeuralex.prediction_depenses.utilisateur.internal.UtilisateurRepository;
 import java.util.Objects;
@@ -18,16 +17,13 @@ public class UtilisateurService {
 
     private final UtilisateurRepository utilisateurRepository;
     private final PasswordEncoder passwordEncoder;
-    private final LimiteEssais limiteEssais;
 
     /** Comparée au mot de passe saisi quand l'email est inconnu. */
     private final String empreinteFactice;
 
-    public UtilisateurService(
-            UtilisateurRepository utilisateurRepository, PasswordEncoder passwordEncoder, LimiteEssais limiteEssais) {
+    public UtilisateurService(UtilisateurRepository utilisateurRepository, PasswordEncoder passwordEncoder) {
         this.utilisateurRepository = utilisateurRepository;
         this.passwordEncoder = passwordEncoder;
-        this.limiteEssais = limiteEssais;
         this.empreinteFactice = calculerEmpreinte("mot de passe factice");
     }
 
@@ -44,24 +40,27 @@ public class UtilisateurService {
     /**
      * Vérifie les identifiants et renvoie l'id de l'utilisateur.
      *
-     * <p>Email inconnu et mauvais mot de passe sont indiscernables : même exception, et une comparaison BCrypt dans les
-     * deux cas, car sa durée suffirait à révéler les emails inscrits.
+     * <p>Email inconnu, mauvais mot de passe et compte bloqué sont indiscernables : même exception, et une comparaison
+     * BCrypt dans tous les cas, car sa durée suffirait à révéler les emails inscrits.
      */
-    @Transactional(readOnly = true)
+    // Sans noRollbackFor, l'exception annulerait l'enregistrement de l'échec
+    @Transactional(noRollbackFor = BadCredentialsException.class)
     public Long authentifier(ConnexionRequest request) {
-        limiteEssais.enregistrerEssai(request.email());
-
         Utilisateur utilisateur =
                 utilisateurRepository.findByEmail(request.email()).orElse(null);
         String empreinte = utilisateur == null ? empreinteFactice : utilisateur.getMotDePasse();
         boolean motDePasseCorrect = passwordEncoder.matches(request.motDePasse(), empreinte);
 
         if (utilisateur == null || !motDePasseCorrect) {
-            throw new BadCredentialsException("Identifiants invalides");
+            utilisateurRepository.enregistrerEchec(request.email());
+            throw identifiantsInvalides();
         }
-        limiteEssais.reinitialiser(request.email());
         // Utilisateur lu en base : son id est toujours renseigné
-        return Objects.requireNonNull(utilisateur.getId());
+        Long id = Objects.requireNonNull(utilisateur.getId());
+        if (utilisateurRepository.reinitialiserEssais(id) == 0) {
+            throw identifiantsInvalides();
+        }
+        return id;
     }
 
     /** Id de l'utilisateur de la requête en cours, lu dans son jeton. Destiné aussi aux autres modules. */
@@ -78,40 +77,42 @@ public class UtilisateurService {
         return UtilisateurResponse.from(getUtilisateur(getIdUtilisateurConnecte()));
     }
 
-    /** Refuse un jeton encore valide dont le compte n'existe plus. */
+    /** Refuse un jeton encore valide dont le compte est supprimé ou bloqué. */
     @Transactional(readOnly = true)
-    public void verifierCompteExistant(Long id) {
-        if (!utilisateurRepository.existsById(id)) {
-            throw compteAbsent();
+    public void verifierCompteAutorise(Long id) {
+        if (!utilisateurRepository.existsByIdAndAutoriseTrue(id)) {
+            throw compteIndisponible();
         }
     }
 
     /** Supprime le compte connecté et toutes ses données, après confirmation par le mot de passe. */
-    @Transactional
+    // Sans noRollbackFor, l'exception annulerait l'enregistrement de l'échec
+    @Transactional(noRollbackFor = AccessDeniedException.class)
     public void deleteUtilisateurConnecte(SuppressionCompteRequest request) {
         Long id = getIdUtilisateurConnecte();
         Utilisateur utilisateur = getUtilisateur(id);
 
-        // Compteur commun avec la connexion : même mot de passe à protéger
-        limiteEssais.enregistrerEssai(utilisateur.getEmail());
         if (!passwordEncoder.matches(request.motDePasse(), utilisateur.getMotDePasse())) {
+            utilisateurRepository.enregistrerEchec(utilisateur.getEmail());
             // Même réponse que tout autre accès refusé : la cause n'est pas révélée
             throw new AccessDeniedException("Mot de passe incorrect");
         }
-        limiteEssais.reinitialiser(utilisateur.getEmail());
-
         if (utilisateurRepository.deleteUtilisateurById(id) == 0) {
-            throw compteAbsent();
+            throw compteIndisponible();
         }
     }
 
     private Utilisateur getUtilisateur(Long id) {
-        return utilisateurRepository.findById(id).orElseThrow(UtilisateurService::compteAbsent);
+        return utilisateurRepository.findById(id).orElseThrow(UtilisateurService::compteIndisponible);
     }
 
-    /** Compte supprimé depuis la création du jeton : il faut se reconnecter. */
-    private static AuthenticationCredentialsNotFoundException compteAbsent() {
-        return new AuthenticationCredentialsNotFoundException("Utilisateur du jeton absent");
+    /** Compte supprimé ou bloqué depuis la création du jeton. */
+    private static AuthenticationCredentialsNotFoundException compteIndisponible() {
+        return new AuthenticationCredentialsNotFoundException("Compte du jeton supprimé ou bloqué");
+    }
+
+    private static BadCredentialsException identifiantsInvalides() {
+        return new BadCredentialsException("Identifiants invalides");
     }
 
     private String calculerEmpreinte(String motDePasse) {

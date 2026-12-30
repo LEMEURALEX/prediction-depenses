@@ -7,20 +7,13 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.startsWith;
 import static org.mockito.BDDMockito.given;
-import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 
-import com.github.lemeuralex.prediction_depenses.commun.TropDeTentativesException;
-import com.github.lemeuralex.prediction_depenses.utilisateur.internal.LimiteEssais;
 import com.github.lemeuralex.prediction_depenses.utilisateur.internal.Utilisateur;
 import com.github.lemeuralex.prediction_depenses.utilisateur.internal.UtilisateurRepository;
-import java.time.Clock;
-import java.time.Duration;
-import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.Optional;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Nested;
@@ -46,9 +39,7 @@ class UtilisateurServiceTest {
     private final UtilisateurRepository repository = mock(UtilisateurRepository.class);
     // Coût minimal : l'empreinte reste réelle, sans ralentir le test
     private final PasswordEncoder passwordEncoder = spy(new BCryptPasswordEncoder(4));
-    private final LimiteEssais limiteEssais =
-            spy(new LimiteEssais(Clock.fixed(Instant.parse("2026-12-30T10:00:00Z"), ZoneOffset.UTC)));
-    private final UtilisateurService service = new UtilisateurService(repository, passwordEncoder, limiteEssais);
+    private final UtilisateurService service = new UtilisateurService(repository, passwordEncoder);
 
     @AfterEach
     void viderContexte() {
@@ -87,6 +78,7 @@ class UtilisateurServiceTest {
             @Test
             void identifiants_valides() {
                 enregistrerAlice();
+                given(repository.reinitialiserEssais(7L)).willReturn(1);
 
                 assertThat(service.authentifier(new ConnexionRequest("Alice@exemple.fr", MOT_DE_PASSE)))
                         .isEqualTo(7L);
@@ -100,10 +92,10 @@ class UtilisateurServiceTest {
             }
 
             @Test
-            void compte_existant() {
-                given(repository.existsById(7L)).willReturn(true);
+            void compte_autorise() {
+                given(repository.existsByIdAndAutoriseTrue(7L)).willReturn(true);
 
-                assertThatCode(() -> service.verifierCompteExistant(7L)).doesNotThrowAnyException();
+                assertThatCode(() -> service.verifierCompteAutorise(7L)).doesNotThrowAnyException();
             }
 
             @Test
@@ -124,6 +116,7 @@ class UtilisateurServiceTest {
                 enregistrerAlice();
 
                 verifierRefus(EMAIL, "mauvais cheval pile");
+                verify(repository).enregistrerEchec(EMAIL);
             }
 
             @Test
@@ -135,14 +128,11 @@ class UtilisateurServiceTest {
             }
 
             @Test
-            void limite_atteinte_sans_verifier_mot_de_passe() {
-                willThrow(new TropDeTentativesException(Duration.ofMinutes(15)))
-                        .given(limiteEssais)
-                        .enregistrerEssai(EMAIL);
+            void compte_bloque_malgre_mot_de_passe_correct() {
+                enregistrerAlice();
+                given(repository.reinitialiserEssais(7L)).willReturn(0);
 
-                assertThatThrownBy(() -> service.authentifier(new ConnexionRequest(EMAIL, MOT_DE_PASSE)))
-                        .isInstanceOf(TropDeTentativesException.class);
-                verify(passwordEncoder, never()).matches(any(), any());
+                verifierRefus(EMAIL, MOT_DE_PASSE);
             }
 
             @Test
@@ -157,8 +147,8 @@ class UtilisateurServiceTest {
             }
 
             @Test
-            void compte_inexistant() {
-                assertThatThrownBy(() -> service.verifierCompteExistant(7L))
+            void compte_supprime_ou_bloque() {
+                assertThatThrownBy(() -> service.verifierCompteAutorise(7L))
                         .isInstanceOf(AuthenticationCredentialsNotFoundException.class);
             }
 
@@ -196,8 +186,6 @@ class UtilisateurServiceTest {
                 service.deleteUtilisateurConnecte(new SuppressionCompteRequest(MOT_DE_PASSE));
 
                 verify(repository).deleteUtilisateurById(7L);
-                // Sinon, un compte recréé avec le même email hériterait des essais
-                verify(limiteEssais).reinitialiser(EMAIL);
             }
         }
 
@@ -211,6 +199,7 @@ class UtilisateurServiceTest {
                 assertThatThrownBy(() ->
                                 service.deleteUtilisateurConnecte(new SuppressionCompteRequest("mauvais cheval pile")))
                         .isInstanceOf(AccessDeniedException.class);
+                verify(repository).enregistrerEchec(EMAIL);
                 verify(repository, never()).deleteUtilisateurById(any());
             }
 
@@ -218,7 +207,7 @@ class UtilisateurServiceTest {
             void utilisateur_absent_en_base() {
                 seConnecter("7");
 
-                verifierCompteAbsent();
+                verifierCompteIndisponible();
                 verify(repository, never()).deleteUtilisateurById(any());
             }
 
@@ -227,7 +216,7 @@ class UtilisateurServiceTest {
                 connecterAlice();
                 given(repository.deleteUtilisateurById(7L)).willReturn(0);
 
-                verifierCompteAbsent();
+                verifierCompteIndisponible();
             }
         }
 
@@ -237,7 +226,7 @@ class UtilisateurServiceTest {
             seConnecter("7");
         }
 
-        private void verifierCompteAbsent() {
+        private void verifierCompteIndisponible() {
             assertThatThrownBy(() -> service.deleteUtilisateurConnecte(new SuppressionCompteRequest(MOT_DE_PASSE)))
                     .isInstanceOf(AuthenticationCredentialsNotFoundException.class);
         }
