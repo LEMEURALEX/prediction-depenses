@@ -1,0 +1,14 @@
+{
+  "properties": [
+    {
+      "name": "connexion.jwt-secret",
+      "type": "java.lang.String",
+      "description": "Clé de signature des JWT, 32 octets minimum en UTF-8. Démarrage refusé si elle est absente ou trop courte."
+    },
+    {
+      "name": "connexion.cookie-secure",
+      "type": "java.lang.Boolean",
+      "description": "Cookie de connexion envoyé en HTTPS uniquement. À désactiver seulement en local."
+    }
+  ]
+}
