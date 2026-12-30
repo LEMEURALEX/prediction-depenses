@@ -83,6 +83,14 @@ class EssaisMotDePasseTest {
             echouerConnexions(ALICE, 4);
             connecter(ALICE, MOT_DE_PASSE).andExpect(status().isNoContent());
         }
+
+        @Test
+        void jeton_cree_avant_blocage() throws Exception {
+            Cookie jeton = seConnecter();
+            echouerConnexions(ALICE, 5);
+
+            mockMvc.perform(get("/api/utilisateurs/moi").cookie(jeton)).andExpect(status().isOk());
+        }
     }
 
     @Nested
@@ -115,21 +123,13 @@ class EssaisMotDePasseTest {
         }
 
         @Test
-        void jeton_cree_avant_blocage() throws Exception {
-            Cookie jeton = seConnecter();
-            echouerConnexions(ALICE, 5);
-
-            mockMvc.perform(get("/api/utilisateurs/moi").cookie(jeton)).andExpect(status().isUnauthorized());
-        }
-
-        @Test
         void suppression_apres_essais_sur_deux_endpoints() throws Exception {
             Cookie jeton = seConnecter();
             echouerConnexions(ALICE, 3);
             deleteCompte(jeton, MAUVAIS_MOT_DE_PASSE).andExpect(status().isForbidden());
             deleteCompte(jeton, MAUVAIS_MOT_DE_PASSE).andExpect(status().isForbidden());
 
-            deleteCompte(jeton, MOT_DE_PASSE).andExpect(status().isUnauthorized());
+            deleteCompte(jeton, MOT_DE_PASSE).andExpect(status().isForbidden());
 
             assertThat(utilisateurRepository.findByEmail(ALICE)).isPresent();
         }

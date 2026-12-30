@@ -157,10 +157,6 @@ class UtilisateurRepositoryTest {
 
                 verifierEtat(idAlice, false, 0);
                 verifierEtat(idBob, true, 0);
-                assertThat(utilisateurRepository.existsByIdAndAutoriseTrue(idAlice))
-                        .isFalse();
-                assertThat(utilisateurRepository.existsByIdAndAutoriseTrue(idBob))
-                        .isTrue();
             }
 
             @Test

@@ -92,10 +92,10 @@ class UtilisateurServiceTest {
             }
 
             @Test
-            void compte_autorise() {
-                given(repository.existsByIdAndAutoriseTrue(7L)).willReturn(true);
+            void compte_existant() {
+                given(repository.existsById(7L)).willReturn(true);
 
-                assertThatCode(() -> service.verifierCompteAutorise(7L)).doesNotThrowAnyException();
+                assertThatCode(() -> service.verifierCompteExistant(7L)).doesNotThrowAnyException();
             }
 
             @Test
@@ -147,8 +147,8 @@ class UtilisateurServiceTest {
             }
 
             @Test
-            void compte_supprime_ou_bloque() {
-                assertThatThrownBy(() -> service.verifierCompteAutorise(7L))
+            void compte_supprime() {
+                assertThatThrownBy(() -> service.verifierCompteExistant(7L))
                         .isInstanceOf(AuthenticationCredentialsNotFoundException.class);
             }
 
@@ -212,9 +212,20 @@ class UtilisateurServiceTest {
             }
 
             @Test
+            void compte_bloque_malgre_mot_de_passe_correct() {
+                connecterAlice();
+                given(repository.deleteUtilisateurById(7L)).willReturn(0);
+                given(repository.existsById(7L)).willReturn(true);
+
+                assertThatThrownBy(() -> service.deleteUtilisateurConnecte(new SuppressionCompteRequest(MOT_DE_PASSE)))
+                        .isInstanceOf(AccessDeniedException.class);
+            }
+
+            @Test
             void utilisateur_supprime_par_requete_simultanee() {
                 connecterAlice();
                 given(repository.deleteUtilisateurById(7L)).willReturn(0);
+                given(repository.existsById(7L)).willReturn(false);
 
                 verifierCompteIndisponible();
             }

@@ -77,10 +77,10 @@ public class UtilisateurService {
         return UtilisateurResponse.from(getUtilisateur(getIdUtilisateurConnecte()));
     }
 
-    /** Refuse un jeton encore valide dont le compte est supprimé ou bloqué. */
+    /** Refuse un jeton encore valide dont le compte est supprimé. Un blocage ne coupe pas les sessions ouvertes. */
     @Transactional(readOnly = true)
-    public void verifierCompteAutorise(Long id) {
-        if (!utilisateurRepository.existsByIdAndAutoriseTrue(id)) {
+    public void verifierCompteExistant(Long id) {
+        if (!utilisateurRepository.existsById(id)) {
             throw compteIndisponible();
         }
     }
@@ -94,11 +94,11 @@ public class UtilisateurService {
 
         if (!passwordEncoder.matches(request.motDePasse(), utilisateur.getMotDePasse())) {
             utilisateurRepository.enregistrerEchec(utilisateur.getEmail());
-            // Même réponse que tout autre accès refusé : la cause n'est pas révélée
-            throw new AccessDeniedException("Mot de passe incorrect");
+            throw suppressionRefusee();
         }
         if (utilisateurRepository.deleteUtilisateurById(id) == 0) {
-            throw compteIndisponible();
+            // Compte bloqué, ou déjà supprimé par une requête simultanée
+            throw utilisateurRepository.existsById(id) ? suppressionRefusee() : compteIndisponible();
         }
     }
 
@@ -106,9 +106,14 @@ public class UtilisateurService {
         return utilisateurRepository.findById(id).orElseThrow(UtilisateurService::compteIndisponible);
     }
 
-    /** Compte supprimé ou bloqué depuis la création du jeton. */
+    /** Même réponse que tout autre accès refusé : ni le mauvais mot de passe ni le blocage ne sont révélés. */
+    private static AccessDeniedException suppressionRefusee() {
+        return new AccessDeniedException("Suppression du compte refusée");
+    }
+
+    /** Compte supprimé depuis la création du jeton. */
     private static AuthenticationCredentialsNotFoundException compteIndisponible() {
-        return new AuthenticationCredentialsNotFoundException("Compte du jeton supprimé ou bloqué");
+        return new AuthenticationCredentialsNotFoundException("Compte du jeton supprimé");
     }
 
     private static BadCredentialsException identifiantsInvalides() {

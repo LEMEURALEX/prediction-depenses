@@ -10,8 +10,6 @@ public interface UtilisateurRepository extends JpaRepository<Utilisateur, Long> 
 
     Optional<Utilisateur> findByEmail(String email);
 
-    boolean existsByIdAndAutoriseTrue(Long id);
-
     /**
      * Compte un échec de mot de passe et bloque le compte au cinquième. Le compteur repart alors de 0, pour que
      * l'administrateur n'ait que {@code autorise} à modifier. Sans effet sur un email inconnu ou un compte bloqué.

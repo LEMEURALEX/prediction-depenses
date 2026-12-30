@@ -97,7 +97,7 @@ class ConfigurationSecurite {
         return filtre;
     }
 
-    /** Vérifie aussi le compte : sans cela, un jeton survivrait à sa suppression ou à son blocage. */
+    /** Vérifie aussi le compte : sans cela, un jeton survivrait à sa suppression. */
     private static JwtAuthenticationProvider fournisseurJeton(
             JwtDecoder jwtDecoder, UtilisateurService utilisateurService) {
         JwtAuthenticationConverter convertisseur = new JwtAuthenticationConverter();
@@ -105,7 +105,7 @@ class ConfigurationSecurite {
         JwtAuthenticationProvider fournisseur = new JwtAuthenticationProvider(jwtDecoder);
         fournisseur.setJwtAuthenticationConverter(jeton -> {
             try {
-                utilisateurService.verifierCompteAutorise(Long.valueOf(jeton.getSubject()));
+                utilisateurService.verifierCompteExistant(Long.valueOf(jeton.getSubject()));
             } catch (DataAccessException | TransactionException panne) {
                 // Le filtre ne traite que les erreurs d'authentification : toute autre remonterait jusqu'à Tomcat
                 throw new InternalAuthenticationServiceException("Compte non vérifiable", panne);
