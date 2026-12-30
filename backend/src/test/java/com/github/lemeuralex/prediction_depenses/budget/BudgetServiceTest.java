@@ -3,6 +3,7 @@ package com.github.lemeuralex.prediction_depenses.budget;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -29,14 +30,28 @@ class BudgetServiceTest {
         @Test
         void mouvements_du_mois_demande() {
             YearMonth mois = YearMonth.of(2026, 12);
-            given(mouvementService.findMouvementsByMois(mois)).willReturn(List.of(
-                    new MouvementResponse(1L, "Salaire", new BigDecimal("2000.00"), Sens.ENTREE, Recurrence.FIXE,
-                            null, LocalDate.of(2026, 1, 1), null)));
+            given(mouvementService.findMouvementsByMois(mois)).willReturn(List.of(salaire()));
 
             BudgetMensuel budget = service.getBudgetMensuel(mois);
 
             assertThat(budget.mois()).isEqualTo(mois);
             assertThat(budget.revenus()).isEqualTo(new BigDecimal("2000.00"));
         }
+
+        @Test
+        void mouvements_fournis() {
+            YearMonth mois = YearMonth.of(2027, 1);
+
+            BudgetMensuel budget = service.calculateBudgetMensuel(mois, List.of(salaire()));
+
+            assertThat(budget.mois()).isEqualTo(mois);
+            assertThat(budget.revenus()).isEqualTo(new BigDecimal("2000.00"));
+            verifyNoInteractions(mouvementService);
+        }
+    }
+
+    private static MouvementResponse salaire() {
+        return new MouvementResponse(1L, "Salaire", new BigDecimal("2000.00"), Sens.ENTREE, Recurrence.FIXE,
+                null, LocalDate.of(2026, 1, 1), null);
     }
 }
