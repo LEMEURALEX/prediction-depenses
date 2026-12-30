@@ -1,6 +1,7 @@
 package com.github.lemeuralex.prediction_depenses.budget;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -48,10 +49,43 @@ class BudgetServiceTest {
             assertThat(budget.revenus()).isEqualTo(new BigDecimal("2000.00"));
             verifyNoInteractions(mouvementService);
         }
+
+        @Test
+        void historique_sur_trois_mois() {
+            given(mouvementService.findMouvementsByMois(YearMonth.of(2026, 10))).willReturn(List.of(salaire("1000.00")));
+            given(mouvementService.findMouvementsByMois(YearMonth.of(2026, 11))).willReturn(List.of(salaire("1100.00")));
+            given(mouvementService.findMouvementsByMois(YearMonth.of(2026, 12))).willReturn(List.of(salaire("1200.00")));
+
+            List<BudgetMensuel> historique = service.getHistorique(YearMonth.of(2026, 12), 3);
+
+            assertThat(historique).extracting(BudgetMensuel::mois, BudgetMensuel::revenus).containsExactly(
+                    tuple(YearMonth.of(2026, 10), new BigDecimal("1000.00")),
+                    tuple(YearMonth.of(2026, 11), new BigDecimal("1100.00")),
+                    tuple(YearMonth.of(2026, 12), new BigDecimal("1200.00")));
+        }
+
+        @Test
+        void historique_d_un_mois() {
+            List<BudgetMensuel> historique = service.getHistorique(YearMonth.of(2026, 12), 1);
+
+            assertThat(historique).extracting(BudgetMensuel::mois).containsExactly(YearMonth.of(2026, 12));
+        }
+
+        @Test
+        void historique_a_cheval_sur_deux_annees() {
+            List<BudgetMensuel> historique = service.getHistorique(YearMonth.of(2027, 1), 3);
+
+            assertThat(historique).extracting(BudgetMensuel::mois).containsExactly(
+                    YearMonth.of(2026, 11), YearMonth.of(2026, 12), YearMonth.of(2027, 1));
+        }
     }
 
     private static MouvementResponse salaire() {
-        return new MouvementResponse(1L, "Salaire", new BigDecimal("2000.00"), Sens.ENTREE, Recurrence.FIXE,
+        return salaire("2000.00");
+    }
+
+    private static MouvementResponse salaire(String montant) {
+        return new MouvementResponse(1L, "Salaire", new BigDecimal(montant), Sens.ENTREE, Recurrence.FIXE,
                 null, LocalDate.of(2026, 1, 1), null);
     }
 }
