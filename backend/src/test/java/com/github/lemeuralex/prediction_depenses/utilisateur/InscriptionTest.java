@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.github.lemeuralex.prediction_depenses.TestcontainersConfiguration;
 import com.github.lemeuralex.prediction_depenses.utilisateur.internal.Utilisateur;
 import com.github.lemeuralex.prediction_depenses.utilisateur.internal.UtilisateurRepository;
+import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -31,7 +32,7 @@ import org.springframework.test.web.servlet.ResultActions;
 /**
  * De la requête HTTP à la base : l'erreur SQL et les logs sont ceux de l'application, rien n'est simulé.
  *
- * <p>Logs de Spring en DEBUG : le niveau où il écrit les requêtes, les réponses et les valeurs refusées.
+ * <p>Logs de Spring et d'Hibernate en DEBUG : le niveau où ils écrivent requêtes, réponses, valeurs refusées et entités.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -39,7 +40,7 @@ import org.springframework.test.web.servlet.ResultActions;
 @ExtendWith(OutputCaptureExtension.class)
 class InscriptionTest {
 
-    private static final String LOGS_SPRING = "org.springframework";
+    private static final List<String> LOGS_SURVEILLES = List.of("org.springframework", "org.hibernate");
     private static final String MOT_DE_PASSE = "correct cheval pile";
 
     @Autowired
@@ -56,12 +57,12 @@ class InscriptionTest {
 
     @BeforeEach
     void activerLogsDebug() {
-        loggingSystem.setLogLevel(LOGS_SPRING, LogLevel.DEBUG);
+        LOGS_SURVEILLES.forEach(logger -> loggingSystem.setLogLevel(logger, LogLevel.DEBUG));
     }
 
     @AfterEach
     void nettoyer() {
-        loggingSystem.setLogLevel(LOGS_SPRING, null);
+        LOGS_SURVEILLES.forEach(logger -> loggingSystem.setLogLevel(logger, null));
         // Pas de rollback automatique sans transaction de test
         utilisateurRepository.deleteAll();
     }

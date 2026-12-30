@@ -26,7 +26,7 @@ public record UtilisateurRequest(
         }
     }
 
-    /** Sans aucune valeur saisie : Spring écrit la requête dans ses logs de niveau DEBUG. */
+    /** Sans aucune valeur saisie, au cas où la requête serait écrite dans un log. */
     @Override
     public String toString() {
         return "UtilisateurRequest[email=***, motDePasse=***]";
