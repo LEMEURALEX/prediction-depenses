@@ -23,6 +23,8 @@
 		<spotless.version>3.12.0</spotless.version>
 		<errorprone.version>2.51.0</errorprone.version>
 		<nullaway.version>0.14.4</nullaway.version>
+		<pitest.version>1.30.0</pitest.version>
+		<pitest-junit5-plugin.version>1.2.3</pitest-junit5-plugin.version>
 	</properties>
 
 	<!-- Fixe la version des dépendances Spring Modulith, que Spring Boot ne gère pas -->
@@ -215,6 +217,31 @@
 						</goals>
 					</execution>
 				</executions>
+			</plugin>
+			<!-- Tests de mutation, à lancer à la main -->
+			<plugin>
+				<groupId>org.pitest</groupId>
+				<artifactId>pitest-maven</artifactId>
+				<version>${pitest.version}</version>
+				<dependencies>
+					<dependency>
+						<groupId>org.pitest</groupId>
+						<artifactId>pitest-junit5-plugin</artifactId>
+						<version>${pitest-junit5-plugin.version}</version>
+					</dependency>
+				</dependencies>
+				<configuration>
+					<targetClasses>
+						<param>com.github.lemeuralex.prediction_depenses.*.Repartition</param>
+						<param>com.github.lemeuralex.prediction_depenses.*.Calcul*</param>
+						<param>com.github.lemeuralex.prediction_depenses.*Validator</param>
+					</targetClasses>
+					<targetTests>
+						<param>com.github.lemeuralex.prediction_depenses.*.Calcul*Test</param>
+						<param>com.github.lemeuralex.prediction_depenses.*ValidatorTest</param>
+						<param>com.github.lemeuralex.prediction_depenses.*.MouvementRequestTest</param>
+					</targetTests>
+				</configuration>
 			</plugin>
 		</plugins>
 	</build>
