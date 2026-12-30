@@ -60,7 +60,6 @@ public class GestionnaireErreurs extends ResponseEntityExceptionHandler {
     }
 
     @Override
-
     protected ResponseEntity<Object> handleMethodArgumentNotValid(MethodArgumentNotValidException exception,
             HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         List<ErreurChamp> erreurs = exception.getBindingResult().getFieldErrors().stream()
