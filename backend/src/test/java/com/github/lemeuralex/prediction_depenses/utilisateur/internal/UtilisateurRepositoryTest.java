@@ -42,6 +42,15 @@ class UtilisateurRepositoryTest {
             assertThat(enregistrerEtRelire(new Utilisateur(email, EMPREINTE)).getEmail())
                     .isEqualTo(email);
         }
+
+        @Test
+        void empreinte_de_255_caracteres() {
+            String empreinte = "a".repeat(255);
+
+            assertThat(enregistrerEtRelire(new Utilisateur("alice@exemple.fr", empreinte))
+                            .getMotDePasse())
+                    .isEqualTo(empreinte);
+        }
     }
 
     @Nested
@@ -67,6 +76,11 @@ class UtilisateurRepositoryTest {
         @Test
         void email_absent() {
             verifierRefus(new Utilisateur(null, EMPREINTE), "email");
+        }
+
+        @Test
+        void empreinte_de_256_caracteres() {
+            verifierRefus(new Utilisateur("alice@exemple.fr", "a".repeat(256)), "character varying(255)");
         }
 
         @Test
