@@ -133,14 +133,14 @@ class UtilisateurRepositoryTest {
             void id_connu_sans_toucher_autre_utilisateur() {
                 Long idAlice = enregistrerEtRelire(new Utilisateur("alice@exemple.fr", EMPREINTE))
                         .getId();
-                enregistrerEtRelire(new Utilisateur("bob@exemple.fr", EMPREINTE));
+                Long idBob = enregistrerEtRelire(new Utilisateur("bob@exemple.fr", EMPREINTE))
+                        .getId();
 
                 assertThat(utilisateurRepository.deleteUtilisateurById(idAlice)).isEqualTo(1);
 
                 entityManager.clear();
-                assertThat(utilisateurRepository.findAll())
-                        .extracting(Utilisateur::getEmail)
-                        .containsExactly("bob@exemple.fr");
+                assertThat(utilisateurRepository.existsById(idAlice)).isFalse();
+                assertThat(utilisateurRepository.existsById(idBob)).isTrue();
             }
         }
 

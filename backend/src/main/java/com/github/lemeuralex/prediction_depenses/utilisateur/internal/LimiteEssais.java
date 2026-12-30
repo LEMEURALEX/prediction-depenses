@@ -43,7 +43,7 @@ public class LimiteEssais {
 
         Essais precedents = essaisParEmail.get(email);
         if (precedents == null) {
-            supprimerPlusAncienSiPlein();
+            deletePlusAncienSiPlein();
             essaisParEmail.put(email, new Essais(1, maintenant.plus(DUREE)));
             return;
         }
@@ -58,7 +58,7 @@ public class LimiteEssais {
         essaisParEmail.remove(email);
     }
 
-    private void supprimerPlusAncienSiPlein() {
+    private void deletePlusAncienSiPlein() {
         if (essaisParEmail.size() >= EMAILS_MAX) {
             essaisParEmail.remove(essaisParEmail.keySet().iterator().next());
         }

@@ -68,8 +68,8 @@ class SuppressionCompteTest {
     void preparer() throws Exception {
         inscrire(ALICE);
         inscrire(BOB);
-        idAlice = chercherId(ALICE);
-        idBob = chercherId(BOB);
+        idAlice = findId(ALICE);
+        idBob = findId(BOB);
         jetonAlice = seConnecter(ALICE);
         jetonBob = seConnecter(BOB);
         createMouvement(jetonAlice, "loyer Alice");
@@ -88,7 +88,7 @@ class SuppressionCompteTest {
 
         @Test
         void compte_et_mouvements_supprimes_sauf_ceux_autre_utilisateur() throws Exception {
-            supprimer(jetonAlice, CORPS_VALIDE)
+            deleteCompte(jetonAlice, CORPS_VALIDE)
                     .andExpect(status().isNoContent())
                     .andExpect(content().string(""));
 
@@ -103,7 +103,7 @@ class SuppressionCompteTest {
 
         @Test
         void cookie_supprime_avec_memes_attributs() throws Exception {
-            supprimer(jetonAlice, CORPS_VALIDE)
+            deleteCompte(jetonAlice, CORPS_VALIDE)
                     .andExpect(cookie().value("JETON", ""))
                     .andExpect(cookie().maxAge("JETON", 0))
                     .andExpect(cookie().path("JETON", "/api"))
@@ -114,7 +114,7 @@ class SuppressionCompteTest {
 
         @Test
         void autre_utilisateur_dans_json_ignore() throws Exception {
-            supprimer(jetonAlice, """
+            deleteCompte(jetonAlice, """
                     { "motDePasse": "correct cheval pile", "id": %d, "email": "bob@exemple.fr" }
                     """.formatted(idBob)).andExpect(status().isNoContent());
 
@@ -123,7 +123,7 @@ class SuppressionCompteTest {
 
         @Test
         void reinscription_sans_anciens_mouvements() throws Exception {
-            supprimer(jetonAlice, CORPS_VALIDE).andExpect(status().isNoContent());
+            deleteCompte(jetonAlice, CORPS_VALIDE).andExpect(status().isNoContent());
 
             inscrire(ALICE);
 
@@ -138,8 +138,8 @@ class SuppressionCompteTest {
         void aucune_donnee_personnelle_dans_logs(CapturedOutput logs) throws Exception {
             LOGS_SURVEILLES.forEach(logger -> loggingSystem.setLogLevel(logger, LogLevel.DEBUG));
 
-            supprimer(jetonAlice, CORPS_MAUVAIS_MOT_DE_PASSE).andExpect(status().isForbidden());
-            supprimer(jetonAlice, CORPS_VALIDE).andExpect(status().isNoContent());
+            deleteCompte(jetonAlice, CORPS_MAUVAIS_MOT_DE_PASSE).andExpect(status().isForbidden());
+            deleteCompte(jetonAlice, CORPS_VALIDE).andExpect(status().isNoContent());
 
             assertThat(logs.getAll())
                     // Preuve que les logs DEBUG sont bien actifs
@@ -157,7 +157,7 @@ class SuppressionCompteTest {
 
         @Test
         void mauvais_mot_de_passe_avec_meme_reponse_que_jeton_csrf_absent() throws Exception {
-            String mauvaisMotDePasse = verifierAccesRefuse(supprimer(jetonAlice, CORPS_MAUVAIS_MOT_DE_PASSE));
+            String mauvaisMotDePasse = verifierAccesRefuse(deleteCompte(jetonAlice, CORPS_MAUVAIS_MOT_DE_PASSE));
             String sansJetonCsrf = verifierAccesRefuse(
                     mockMvc.perform(suppression(CORPS_VALIDE).cookie(jetonAlice)));
 
@@ -166,7 +166,7 @@ class SuppressionCompteTest {
 
         @Test
         void mot_de_passe_absent() throws Exception {
-            supprimer(jetonAlice, "{}")
+            deleteCompte(jetonAlice, "{}")
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.erreurs.length()").value(1))
                     .andExpect(jsonPath("$.erreurs[0].champ").value("motDePasse"))
@@ -184,14 +184,14 @@ class SuppressionCompteTest {
 
         @Test
         void ancien_jeton_sur_toute_api() throws Exception {
-            supprimer(jetonAlice, CORPS_VALIDE).andExpect(status().isNoContent());
+            deleteCompte(jetonAlice, CORPS_VALIDE).andExpect(status().isNoContent());
 
             for (String url : List.of(
                     "/api/utilisateurs/moi", "/api/mouvements", "/api/budget/2026-12", "/api/prediction/2027-01")) {
                 mockMvc.perform(get(url).cookie(jetonAlice)).andExpect(status().isUnauthorized());
             }
             envoyerMouvement(jetonAlice, "loyer Alice").andExpect(status().isUnauthorized());
-            supprimer(jetonAlice, CORPS_VALIDE).andExpect(status().isUnauthorized());
+            deleteCompte(jetonAlice, CORPS_VALIDE).andExpect(status().isUnauthorized());
         }
     }
 
@@ -216,7 +216,7 @@ class SuppressionCompteTest {
         assertThat(libelles()).containsExactly("loyer Bob");
     }
 
-    private Long chercherId(String email) {
+    private Long findId(String email) {
         return jdbcTemplate.queryForObject("select id from utilisateur where email = ?", Long.class, email);
     }
 
@@ -231,7 +231,7 @@ class SuppressionCompteTest {
                 "select libelle from mouvement where utilisateur_id in (?, ?)", String.class, idAlice, idBob);
     }
 
-    private ResultActions supprimer(Cookie jeton, String corps) throws Exception {
+    private ResultActions deleteCompte(Cookie jeton, String corps) throws Exception {
         return mockMvc.perform(suppression(corps).cookie(jeton).with(jetonCsrf(mockMvc)));
     }
 

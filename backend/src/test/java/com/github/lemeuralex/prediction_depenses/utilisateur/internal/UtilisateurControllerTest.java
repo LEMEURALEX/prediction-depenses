@@ -112,7 +112,7 @@ class UtilisateurControllerTest {
 
             @Test
             void mot_de_passe_correct_avec_cookie_supprime() throws Exception {
-                supprimer("{ \"motDePasse\": \"correct cheval pile\" }")
+                deleteCompte("{ \"motDePasse\": \"correct cheval pile\" }")
                         .andExpect(status().isNoContent())
                         .andExpect(cookie().value("JETON", ""))
                         .andExpect(cookie().maxAge("JETON", 0))
@@ -132,7 +132,7 @@ class UtilisateurControllerTest {
                         .given(utilisateurService)
                         .deleteUtilisateurConnecte(new SuppressionCompteRequest("mauvais cheval pile"));
 
-                supprimer("{ \"motDePasse\": \"mauvais cheval pile\" }")
+                deleteCompte("{ \"motDePasse\": \"mauvais cheval pile\" }")
                         .andExpect(status().isForbidden())
                         .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
                         .andExpect(jsonPath("$.title").value("Accès refusé"))
@@ -142,16 +142,16 @@ class UtilisateurControllerTest {
 
             @Test
             void mot_de_passe_absent() throws Exception {
-                verifierRefus(supprimer("{}"), "motDePasse");
+                verifierRefus(deleteCompte("{}"), "motDePasse");
             }
 
             @Test
             void mot_de_passe_de_73_octets() throws Exception {
-                verifierRefus(supprimer("{ \"motDePasse\": \"" + "a".repeat(73) + "\" }"), "motDePasse");
+                verifierRefus(deleteCompte("{ \"motDePasse\": \"" + "a".repeat(73) + "\" }"), "motDePasse");
             }
         }
 
-        private ResultActions supprimer(String corps) throws Exception {
+        private ResultActions deleteCompte(String corps) throws Exception {
             return mockMvc.perform(post("/api/utilisateurs/moi/suppression")
                     .contentType(MediaType.APPLICATION_JSON)
                     .content(corps));

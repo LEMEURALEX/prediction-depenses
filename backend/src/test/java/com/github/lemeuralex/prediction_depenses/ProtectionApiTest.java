@@ -100,7 +100,7 @@ class ProtectionApiTest {
             mockMvc.perform(creationMouvement().cookie(jetonValide()).with(jetonCsrf(mockMvc)))
                     .andExpect(status().isCreated());
 
-            assertThat(mouvementRepository.count()).isEqualTo(1);
+            assertThat(mouvementRepository.findByUtilisateurId(idUtilisateur)).hasSize(1);
         }
 
         @Test
@@ -171,7 +171,7 @@ class ProtectionApiTest {
                     .andExpect(jsonPath("$.status").value(403))
                     .andExpect(jsonPath("$.title").value("Accès refusé"));
 
-            assertThat(mouvementRepository.count()).isZero();
+            assertThat(mouvementRepository.findByUtilisateurId(idUtilisateur)).isEmpty();
         }
     }
 

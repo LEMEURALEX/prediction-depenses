@@ -19,6 +19,8 @@ import com.github.lemeuralex.prediction_depenses.utilisateur.internal.Utilisateu
 import com.github.lemeuralex.prediction_depenses.utilisateur.internal.UtilisateurRepository;
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.Optional;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Nested;
@@ -44,7 +46,8 @@ class UtilisateurServiceTest {
     private final UtilisateurRepository repository = mock(UtilisateurRepository.class);
     // Coût minimal : l'empreinte reste réelle, sans ralentir le test
     private final PasswordEncoder passwordEncoder = spy(new BCryptPasswordEncoder(4));
-    private final LimiteEssais limiteEssais = spy(new LimiteEssais(Clock.systemUTC()));
+    private final LimiteEssais limiteEssais =
+            spy(new LimiteEssais(Clock.fixed(Instant.parse("2026-12-30T10:00:00Z"), ZoneOffset.UTC)));
     private final UtilisateurService service = new UtilisateurService(repository, passwordEncoder, limiteEssais);
 
     @AfterEach

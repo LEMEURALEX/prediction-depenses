@@ -98,10 +98,10 @@ class EssaisMotDePasseTest {
             Cookie jeton =
                     connecter(ALICE, MOT_DE_PASSE).andReturn().getResponse().getCookie("JETON");
             echouerConnexions(ALICE, 3);
-            supprimer(jeton, MAUVAIS_MOT_DE_PASSE).andExpect(status().isForbidden());
-            supprimer(jeton, MAUVAIS_MOT_DE_PASSE).andExpect(status().isForbidden());
+            deleteCompte(jeton, MAUVAIS_MOT_DE_PASSE).andExpect(status().isForbidden());
+            deleteCompte(jeton, MAUVAIS_MOT_DE_PASSE).andExpect(status().isForbidden());
 
-            verifierTropDeTentatives(supprimer(jeton, MOT_DE_PASSE));
+            verifierTropDeTentatives(deleteCompte(jeton, MOT_DE_PASSE));
 
             assertThat(utilisateurRepository.findByEmail(ALICE)).isPresent();
         }
@@ -129,7 +129,7 @@ class EssaisMotDePasseTest {
                 """.formatted(email, motDePasse));
     }
 
-    private ResultActions supprimer(Cookie jeton, String motDePasse) throws Exception {
+    private ResultActions deleteCompte(Cookie jeton, String motDePasse) throws Exception {
         return envoyer(post("/api/utilisateurs/moi/suppression").cookie(jeton), """
                 { "motDePasse": "%s" }
                 """.formatted(motDePasse));
