@@ -21,6 +21,11 @@ class CookieConnexion {
         return construire(jeton, JetonConnexion.DUREE);
     }
 
+    /** Mêmes attributs qu'à la création : sans eux, le navigateur garderait le cookie. */
+    ResponseCookie deleteCookie() {
+        return construire("", Duration.ZERO);
+    }
+
     private ResponseCookie construire(String valeur, Duration duree) {
         return ResponseCookie.from(NOM, valeur)
                 .httpOnly(true)

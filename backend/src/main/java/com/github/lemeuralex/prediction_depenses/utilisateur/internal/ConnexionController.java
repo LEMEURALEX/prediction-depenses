@@ -28,6 +28,12 @@ class ConnexionController {
         return repondreAvecCookie(cookieConnexion.createCookie(jetonConnexion.createJeton(idUtilisateur)));
     }
 
+    /** Le serveur ne garde aucun état : un jeton copié ailleurs reste valable jusqu'à son expiration. */
+    @PostMapping("/deconnexion")
+    public ResponseEntity<Void> disconnect() {
+        return repondreAvecCookie(cookieConnexion.deleteCookie());
+    }
+
     private static ResponseEntity<Void> repondreAvecCookie(ResponseCookie cookie) {
         return ResponseEntity.noContent()
                 .header(HttpHeaders.SET_COOKIE, cookie.toString())

@@ -93,6 +93,18 @@ class ConnexionControllerTest {
         }
     }
 
+    @Nested
+    class Deconnexion {
+
+        @Test
+        void cookie_supprime() throws Exception {
+            mockMvc.perform(post("/api/deconnexion"))
+                    .andExpect(status().isNoContent())
+                    .andExpect(cookie().value("JETON", ""))
+                    .andExpect(cookie().maxAge("JETON", 0));
+        }
+    }
+
     private ResultActions connecter(String email, String motDePasse) throws Exception {
         return mockMvc.perform(
                 post("/api/connexion").contentType(MediaType.APPLICATION_JSON).content("""

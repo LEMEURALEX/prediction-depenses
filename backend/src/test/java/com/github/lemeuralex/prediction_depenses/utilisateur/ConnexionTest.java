@@ -145,6 +145,46 @@ class ConnexionTest {
         }
     }
 
+    @Nested
+    class Deconnexion {
+
+        @Nested
+        class Accepte {
+
+            @Test
+            void cookie_supprime_avec_memes_attributs() throws Exception {
+                Cookie supprime = mockMvc.perform(
+                                post("/api/deconnexion").cookie(seConnecter()).with(jetonCsrf(mockMvc)))
+                        .andExpect(status().isNoContent())
+                        .andReturn()
+                        .getResponse()
+                        .getCookie("JETON");
+
+                assertThat(supprime).isNotNull();
+                assertThat(supprime.getValue()).isEmpty();
+                assertThat(supprime.getMaxAge()).isZero();
+                assertThat(supprime.isHttpOnly()).isTrue();
+                assertThat(supprime.getSecure()).isTrue();
+                assertThat(supprime.getAttribute("SameSite")).isEqualTo("Strict");
+                assertThat(supprime.getPath()).isEqualTo("/api");
+            }
+        }
+
+        @Nested
+        class Refuse {
+
+            @Test
+            void deconnexion_sans_cookie() throws Exception {
+                refuser(post("/api/deconnexion").with(jetonCsrf(mockMvc)));
+            }
+
+            @Test
+            void deconnexion_sans_jeton_csrf() throws Exception {
+                mockMvc.perform(post("/api/deconnexion").cookie(seConnecter())).andExpect(status().isForbidden());
+            }
+        }
+    }
+
     private Cookie seConnecter() throws Exception {
         Cookie jeton = mockMvc.perform(connexion(EMAIL, MOT_DE_PASSE))
                 .andExpect(status().isNoContent())
