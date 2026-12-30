@@ -53,6 +53,11 @@ class MouvementRequestTest {
         }
 
         @Test
+        void montant_d_un_centime() {
+            assertThat(champsEnErreur(depense("Loyer", new BigDecimal("0.01")))).isEmpty();
+        }
+
+        @Test
         void montant_a_dix_chiffres_avant_virgule() {
             assertThat(champsEnErreur(depense("Loyer", new BigDecimal("9999999999.99"))))
                     .isEmpty();
