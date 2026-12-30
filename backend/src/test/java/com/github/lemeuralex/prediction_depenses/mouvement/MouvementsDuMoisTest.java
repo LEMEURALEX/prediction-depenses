@@ -1,20 +1,26 @@
 package com.github.lemeuralex.prediction_depenses.mouvement;
 
+import static com.github.lemeuralex.prediction_depenses.UtilisateurEnBase.createUtilisateur;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.BDDMockito.given;
 
 import com.github.lemeuralex.prediction_depenses.TestcontainersConfiguration;
 import com.github.lemeuralex.prediction_depenses.mouvement.internal.Mouvement;
 import com.github.lemeuralex.prediction_depenses.mouvement.internal.MouvementRepository;
+import com.github.lemeuralex.prediction_depenses.utilisateur.UtilisateurService;
 import jakarta.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 /** Passe par le service, qui calcule le premier et le dernier jour du mois, pour tester la règle complète. */
 @DataJpaTest
@@ -29,6 +35,20 @@ class MouvementsDuMoisTest {
 
     @Autowired
     private EntityManager entityManager;
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
+
+    @MockitoBean
+    private UtilisateurService utilisateurService;
+
+    private Long idUtilisateur;
+
+    @BeforeEach
+    void seConnecter() {
+        idUtilisateur = createUtilisateur(jdbcTemplate, "alice@exemple.fr");
+        given(utilisateurService.getIdUtilisateurConnecte()).willReturn(idUtilisateur);
+    }
 
     @Nested
     class Accepte {
@@ -78,7 +98,14 @@ class MouvementsDuMoisTest {
 
     private void enregistrer(String libelle, Recurrence recurrence, LocalDate date, LocalDate dateFin) {
         mouvementRepository.saveAndFlush(new Mouvement(
-                libelle, new BigDecimal("100.50"), Sens.DEPENSE, recurrence, Categorie.BESOIN, date, dateFin));
+                idUtilisateur,
+                libelle,
+                new BigDecimal("100.50"),
+                Sens.DEPENSE,
+                recurrence,
+                Categorie.BESOIN,
+                date,
+                dateFin));
         entityManager.clear();
     }
 

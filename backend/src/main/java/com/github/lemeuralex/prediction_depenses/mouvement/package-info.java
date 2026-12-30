@@ -1,4 +1,4 @@
-@ApplicationModule(allowedDependencies = "commun")
+@ApplicationModule(allowedDependencies = {"utilisateur", "commun"})
 @NullMarked
 package com.github.lemeuralex.prediction_depenses.mouvement;
 

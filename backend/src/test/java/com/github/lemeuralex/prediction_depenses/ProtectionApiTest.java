@@ -1,6 +1,11 @@
 package com.github.lemeuralex.prediction_depenses;
 
 import static com.github.lemeuralex.prediction_depenses.JetonCsrf.jetonCsrf;
+import static com.github.lemeuralex.prediction_depenses.JetonUtilisateur.EXPIRATION_FUTURE;
+import static com.github.lemeuralex.prediction_depenses.JetonUtilisateur.cookieJeton;
+import static com.github.lemeuralex.prediction_depenses.JetonUtilisateur.cookieJetonValide;
+import static com.github.lemeuralex.prediction_depenses.UtilisateurEnBase.createUtilisateur;
+import static com.github.lemeuralex.prediction_depenses.UtilisateurEnBase.deleteUtilisateur;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -9,12 +14,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.github.lemeuralex.prediction_depenses.mouvement.MouvementService;
+import com.github.lemeuralex.prediction_depenses.mouvement.internal.MouvementRepository;
 import jakarta.servlet.http.Cookie;
-import java.time.Duration;
 import java.time.Instant;
 import javax.crypto.spec.SecretKeySpec;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,9 +27,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
-import org.springframework.security.oauth2.jwt.JwtClaimsSet;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
-import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -47,9 +51,6 @@ class ProtectionApiTest {
             }
             """;
 
-    /** Aussi lointaine que nécessaire pour ne pas dépendre de la date du jour. */
-    private static final Instant EXPIRATION_FUTURE = Instant.parse("2100-01-01T00:00:00Z");
-
     private static final Instant EXPIRATION_PASSEE = Instant.parse("2026-01-01T00:00:00Z");
 
     @Autowired
@@ -59,12 +60,22 @@ class ProtectionApiTest {
     private JwtEncoder jwtEncoder;
 
     @Autowired
-    private MouvementService mouvementService;
+    private MouvementRepository mouvementRepository;
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
+
+    private Long idUtilisateur;
+
+    @BeforeEach
+    void preparer() {
+        idUtilisateur = createUtilisateur(jdbcTemplate, "alice@exemple.fr");
+    }
 
     @AfterEach
     void nettoyer() {
-        // Pas de rollback automatique sans transaction de test
-        mouvementService.getAllMouvements().forEach(mouvement -> mouvementService.deleteMouvement(mouvement.id()));
+        // Pas de rollback automatique sans transaction de test ; les mouvements sont supprimés en cascade
+        deleteUtilisateur(jdbcTemplate, idUtilisateur);
     }
 
     @Nested
@@ -89,7 +100,7 @@ class ProtectionApiTest {
             mockMvc.perform(creationMouvement().cookie(jetonValide()).with(jetonCsrf(mockMvc)))
                     .andExpect(status().isCreated());
 
-            assertThat(mouvementService.getAllMouvements()).hasSize(1);
+            assertThat(mouvementRepository.count()).isEqualTo(1);
         }
 
         @Test
@@ -154,7 +165,7 @@ class ProtectionApiTest {
                     .andExpect(jsonPath("$.status").value(403))
                     .andExpect(jsonPath("$.title").value("Accès refusé"));
 
-            assertThat(mouvementService.getAllMouvements()).isEmpty();
+            assertThat(mouvementRepository.count()).isZero();
         }
     }
 
@@ -163,20 +174,11 @@ class ProtectionApiTest {
     }
 
     private Cookie jetonValide() {
-        return cookieJeton(signer(jwtEncoder, EXPIRATION_FUTURE));
+        return cookieJetonValide(jwtEncoder, idUtilisateur);
     }
 
-    private static Cookie cookieJeton(String valeur) {
-        return new Cookie("JETON", valeur);
-    }
-
-    private static String signer(JwtEncoder encodeur, Instant expiration) {
-        JwtClaimsSet contenu = JwtClaimsSet.builder()
-                .subject("1")
-                .issuedAt(expiration.minus(Duration.ofHours(1)))
-                .expiresAt(expiration)
-                .build();
-        return encodeur.encode(JwtEncoderParameters.from(contenu)).getTokenValue();
+    private String signer(JwtEncoder encodeur, Instant expiration) {
+        return JetonUtilisateur.signer(encodeur, idUtilisateur, expiration);
     }
 
     private static void verifierNonAuthentifie(ResultActions reponse) throws Exception {

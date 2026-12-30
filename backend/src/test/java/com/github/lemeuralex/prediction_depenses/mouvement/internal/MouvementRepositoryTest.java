@@ -1,5 +1,6 @@
 package com.github.lemeuralex.prediction_depenses.mouvement.internal;
 
+import static com.github.lemeuralex.prediction_depenses.UtilisateurEnBase.createUtilisateur;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -10,6 +11,7 @@ import com.github.lemeuralex.prediction_depenses.mouvement.Sens;
 import jakarta.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -21,6 +23,7 @@ import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 @DataJpaTest
 @Import(TestcontainersConfiguration.class)
@@ -35,19 +38,30 @@ class MouvementRepositoryTest {
     @Autowired
     private EntityManager entityManager;
 
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
+
+    private Long idUtilisateur;
+
+    @BeforeEach
+    void preparer() {
+        idUtilisateur = createUtilisateur(jdbcTemplate, "alice@exemple.fr");
+    }
+
     @Nested
     class Accepte {
 
         @Test
         void mouvement_complet() {
             // Given
-            Mouvement mouvement = creerMouvement("100.50", Sens.DEPENSE, Recurrence.PONCTUEL, Categorie.BESOIN);
+            Mouvement mouvement = createMouvement("100.50", Sens.DEPENSE, Recurrence.PONCTUEL, Categorie.BESOIN);
 
             // When
             Mouvement relu = enregistrerEtRelire(mouvement);
 
             // Then
             assertThat(relu.getId()).isNotNull();
+            assertThat(relu.getUtilisateurId()).isEqualTo(idUtilisateur);
             assertThat(relu.getLibelle()).isEqualTo("Courses");
             assertThat(relu.getMontant()).isEqualByComparingTo("100.50");
             assertThat(relu.getSens()).isEqualTo(Sens.DEPENSE);
@@ -59,7 +73,7 @@ class MouvementRepositoryTest {
         @ParameterizedTest
         @EnumSource(Recurrence.class)
         void recurrence_valide(Recurrence recurrence) {
-            Mouvement mouvement = creerMouvement("100.50", Sens.DEPENSE, recurrence, Categorie.BESOIN);
+            Mouvement mouvement = createMouvement("100.50", Sens.DEPENSE, recurrence, Categorie.BESOIN);
 
             assertThat(enregistrerEtRelire(mouvement).getRecurrence()).isEqualTo(recurrence);
         }
@@ -69,7 +83,7 @@ class MouvementRepositoryTest {
         void sens_valide(Sens sens) {
             // Catégorie obligatoire pour une dépense, interdite pour une entrée
             Categorie categorie = sens == Sens.DEPENSE ? Categorie.BESOIN : null;
-            Mouvement mouvement = creerMouvement("100.50", sens, Recurrence.FIXE, categorie);
+            Mouvement mouvement = createMouvement("100.50", sens, Recurrence.FIXE, categorie);
 
             assertThat(enregistrerEtRelire(mouvement).getSens()).isEqualTo(sens);
         }
@@ -77,7 +91,7 @@ class MouvementRepositoryTest {
         @ParameterizedTest
         @EnumSource(Categorie.class)
         void categorie_valide(Categorie categorie) {
-            Mouvement mouvement = creerMouvement("100.50", Sens.DEPENSE, Recurrence.FIXE, categorie);
+            Mouvement mouvement = createMouvement("100.50", Sens.DEPENSE, Recurrence.FIXE, categorie);
 
             assertThat(enregistrerEtRelire(mouvement).getCategorie()).isEqualTo(categorie);
         }
@@ -85,14 +99,14 @@ class MouvementRepositoryTest {
         @Test
         void fixe_avec_date_fin() {
             LocalDate dateFin = LocalDate.of(2026, 6, 30);
-            Mouvement mouvement = creerMouvementAvecDateFin(Recurrence.FIXE, dateFin);
+            Mouvement mouvement = createMouvementAvecDateFin(Recurrence.FIXE, dateFin);
 
             assertThat(enregistrerEtRelire(mouvement).getDateFin()).isEqualTo(dateFin);
         }
 
         @Test
         void date_fin_egale_a_date_mouvement() {
-            Mouvement mouvement = creerMouvementAvecDateFin(Recurrence.FIXE, DATE);
+            Mouvement mouvement = createMouvementAvecDateFin(Recurrence.FIXE, DATE);
 
             assertThat(enregistrerEtRelire(mouvement).getDateFin()).isEqualTo(DATE);
         }
@@ -102,8 +116,27 @@ class MouvementRepositoryTest {
     class Refuse {
 
         @Test
+        void utilisateur_absent() {
+            Mouvement mouvement = createMouvementDe(null);
+
+            assertThatThrownBy(() -> mouvementRepository.saveAndFlush(mouvement))
+                    .isInstanceOf(DataIntegrityViolationException.class)
+                    .hasMessageContaining("utilisateur_id");
+        }
+
+        @Test
+        void utilisateur_inconnu() {
+            // Les ids générés commencent à 1
+            Mouvement mouvement = createMouvementDe(0L);
+
+            assertThatThrownBy(() -> mouvementRepository.saveAndFlush(mouvement))
+                    .isInstanceOf(DataIntegrityViolationException.class)
+                    .hasMessageContaining("fk_mouvement_utilisateur");
+        }
+
+        @Test
         void sens_absent() {
-            Mouvement mouvement = creerMouvement("100.50", null, Recurrence.FIXE, Categorie.BESOIN);
+            Mouvement mouvement = createMouvement("100.50", null, Recurrence.FIXE, Categorie.BESOIN);
 
             assertThatThrownBy(() -> mouvementRepository.saveAndFlush(mouvement))
                     .isInstanceOf(DataIntegrityViolationException.class);
@@ -111,7 +144,7 @@ class MouvementRepositoryTest {
 
         @Test
         void recurrence_absente() {
-            Mouvement mouvement = creerMouvement("100.50", Sens.DEPENSE, null, Categorie.BESOIN);
+            Mouvement mouvement = createMouvement("100.50", Sens.DEPENSE, null, Categorie.BESOIN);
 
             assertThatThrownBy(() -> mouvementRepository.saveAndFlush(mouvement))
                     .isInstanceOf(DataIntegrityViolationException.class);
@@ -119,7 +152,7 @@ class MouvementRepositoryTest {
 
         @Test
         void depense_sans_categorie() {
-            Mouvement mouvement = creerMouvement("100.50", Sens.DEPENSE, Recurrence.FIXE, null);
+            Mouvement mouvement = createMouvement("100.50", Sens.DEPENSE, Recurrence.FIXE, null);
 
             assertThatThrownBy(() -> mouvementRepository.saveAndFlush(mouvement))
                     .isInstanceOf(DataIntegrityViolationException.class);
@@ -128,7 +161,7 @@ class MouvementRepositoryTest {
         @Test
         void entree_avec_categorie() {
             // Une entrée ne doit pas avoir de catégorie
-            Mouvement mouvement = creerMouvement("100.50", Sens.ENTREE, Recurrence.FIXE, Categorie.BESOIN);
+            Mouvement mouvement = createMouvement("100.50", Sens.ENTREE, Recurrence.FIXE, Categorie.BESOIN);
 
             assertThatThrownBy(() -> mouvementRepository.saveAndFlush(mouvement))
                     .isInstanceOf(DataIntegrityViolationException.class);
@@ -136,7 +169,7 @@ class MouvementRepositoryTest {
 
         @Test
         void montant_negatif(CapturedOutput logs) {
-            Mouvement mouvement = creerMouvement("-10", Sens.DEPENSE, Recurrence.PONCTUEL, Categorie.BESOIN);
+            Mouvement mouvement = createMouvement("-10", Sens.DEPENSE, Recurrence.PONCTUEL, Categorie.BESOIN);
 
             assertThatThrownBy(() -> mouvementRepository.saveAndFlush(mouvement))
                     .isInstanceOf(DataIntegrityViolationException.class)
@@ -148,7 +181,7 @@ class MouvementRepositoryTest {
 
         @Test
         void ponctuel_avec_date_fin() {
-            Mouvement mouvement = creerMouvementAvecDateFin(Recurrence.PONCTUEL, LocalDate.of(2026, 6, 30));
+            Mouvement mouvement = createMouvementAvecDateFin(Recurrence.PONCTUEL, LocalDate.of(2026, 6, 30));
 
             assertThatThrownBy(() -> mouvementRepository.saveAndFlush(mouvement))
                     .isInstanceOf(DataIntegrityViolationException.class)
@@ -157,7 +190,7 @@ class MouvementRepositoryTest {
 
         @Test
         void date_fin_veille_de_date_mouvement() {
-            Mouvement mouvement = creerMouvementAvecDateFin(Recurrence.FIXE, LocalDate.of(2026, 1, 14));
+            Mouvement mouvement = createMouvementAvecDateFin(Recurrence.FIXE, LocalDate.of(2026, 1, 14));
 
             assertThatThrownBy(() -> mouvementRepository.saveAndFlush(mouvement))
                     .isInstanceOf(DataIntegrityViolationException.class)
@@ -165,13 +198,33 @@ class MouvementRepositoryTest {
         }
     }
 
-    private Mouvement creerMouvement(String montant, Sens sens, Recurrence recurrence, Categorie categorie) {
-        return new Mouvement("Courses", new BigDecimal(montant), sens, recurrence, categorie, DATE, null);
+    private Mouvement createMouvement(String montant, Sens sens, Recurrence recurrence, Categorie categorie) {
+        return new Mouvement(
+                idUtilisateur, "Courses", new BigDecimal(montant), sens, recurrence, categorie, DATE, null);
     }
 
-    private Mouvement creerMouvementAvecDateFin(Recurrence recurrence, LocalDate dateFin) {
+    private Mouvement createMouvementAvecDateFin(Recurrence recurrence, LocalDate dateFin) {
         return new Mouvement(
-                "Courses", new BigDecimal("100.50"), Sens.DEPENSE, recurrence, Categorie.BESOIN, DATE, dateFin);
+                idUtilisateur,
+                "Courses",
+                new BigDecimal("100.50"),
+                Sens.DEPENSE,
+                recurrence,
+                Categorie.BESOIN,
+                DATE,
+                dateFin);
+    }
+
+    private static Mouvement createMouvementDe(Long idUtilisateur) {
+        return new Mouvement(
+                idUtilisateur,
+                "Courses",
+                new BigDecimal("100.50"),
+                Sens.DEPENSE,
+                Recurrence.FIXE,
+                Categorie.BESOIN,
+                DATE,
+                null);
     }
 
     private Mouvement enregistrerEtRelire(Mouvement mouvement) {

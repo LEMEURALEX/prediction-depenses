@@ -1,18 +1,25 @@
 package com.github.lemeuralex.prediction_depenses.mouvement;
 
+import static com.github.lemeuralex.prediction_depenses.UtilisateurEnBase.createUtilisateur;
+import static com.github.lemeuralex.prediction_depenses.UtilisateurEnBase.deleteUtilisateur;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.BDDMockito.given;
 
 import com.github.lemeuralex.prediction_depenses.TestcontainersConfiguration;
 import com.github.lemeuralex.prediction_depenses.mouvement.internal.Mouvement;
 import com.github.lemeuralex.prediction_depenses.mouvement.internal.MouvementRepository;
+import com.github.lemeuralex.prediction_depenses.utilisateur.UtilisateurService;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,10 +38,24 @@ class MouvementModificationTest {
     @Autowired
     private MouvementService mouvementService;
 
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
+
+    @MockitoBean
+    private UtilisateurService utilisateurService;
+
+    private Long idUtilisateur;
+
+    @BeforeEach
+    void seConnecter() {
+        idUtilisateur = createUtilisateur(jdbcTemplate, "alice@exemple.fr");
+        given(utilisateurService.getIdUtilisateurConnecte()).willReturn(idUtilisateur);
+    }
+
     @AfterEach
     void nettoyer() {
-        // Pas de rollback automatique sans transaction de test
-        mouvementRepository.deleteAll();
+        // Pas de rollback automatique sans transaction de test ; les mouvements sont supprimés en cascade
+        deleteUtilisateur(jdbcTemplate, idUtilisateur);
     }
 
     @Nested
@@ -45,6 +66,7 @@ class MouvementModificationTest {
             // Given
             Long id = mouvementRepository
                     .save(new Mouvement(
+                            idUtilisateur,
                             "Loyer",
                             new BigDecimal("650.00"),
                             Sens.DEPENSE,
@@ -85,6 +107,7 @@ class MouvementModificationTest {
             LocalDate dateFin = LocalDate.of(2026, 12, 31);
             Long id = mouvementRepository
                     .save(new Mouvement(
+                            idUtilisateur,
                             "Loyer",
                             new BigDecimal("650.00"),
                             Sens.DEPENSE,
