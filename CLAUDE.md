@@ -9,11 +9,11 @@ Application de budget selon la règle 50/30/20 (besoins / envies / épargne).
 - Tests de mutation (à la main, hors CI) : `cd backend && ./mvnw test-compile org.pitest:pitest-maven:mutationCoverage`, rapport dans `backend/target/pit-reports/index.html`.
 
 ## Stack
-Java 25, Spring Boot 4.2, Maven, PostgreSQL 18, Flyway, JUnit 5, AssertJ, Testcontainers, JSpecify + NullAway.
+Java 25, Spring Boot 4.2, Maven, PostgreSQL 18, Flyway, JUnit 6, AssertJ, Testcontainers, JSpecify + NullAway.
 
 ## Architecture
-- Un paquet par fonctionnalité : `mouvement/`, `budget/`, `prediction/`, `commun/`.
-- Dépendances autorisées : `prediction → budget → mouvement`. Jamais l'inverse.
+- Un paquet par fonctionnalité : `utilisateur/`, `mouvement/`, `budget/`, `prediction/`, `commun/`.
+- Dépendances autorisées : `prediction → budget → mouvement → utilisateur`. Jamais l'inverse.
 - `commun/` ne dépend d'aucune fonctionnalité. Les fonctionnalités peuvent dépendre de `commun/`.
 - Aucun nom propre à une fonctionnalité (classe, champ, chaîne) dans `commun/`.
 - Les dépendances autorisées sont déclarées dans le `package-info.java` de chaque module et vérifiées par `ArchitectureTest`.

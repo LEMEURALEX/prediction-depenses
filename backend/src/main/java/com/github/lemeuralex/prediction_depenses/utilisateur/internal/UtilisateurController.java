@@ -1,0 +1,27 @@
+package com.github.lemeuralex.prediction_depenses.utilisateur.internal;
+
+import com.github.lemeuralex.prediction_depenses.utilisateur.UtilisateurRequest;
+import com.github.lemeuralex.prediction_depenses.utilisateur.UtilisateurResponse;
+import com.github.lemeuralex.prediction_depenses.utilisateur.UtilisateurService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/utilisateurs")
+@RequiredArgsConstructor
+class UtilisateurController {
+
+    private final UtilisateurService utilisateurService;
+
+    /** Sans en-tête Location : aucune URL ne permet de consulter un utilisateur. */
+    @PostMapping
+    public ResponseEntity<UtilisateurResponse> createUtilisateur(@Valid @RequestBody UtilisateurRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(utilisateurService.createUtilisateur(request));
+    }
+}

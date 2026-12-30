@@ -82,6 +82,13 @@
 			<artifactId>flyway-database-postgresql</artifactId>
 		</dependency>
 
+		<!-- ==================== Sécurité ==================== -->
+		<!-- Empreinte BCrypt des mots de passe, sans le reste de Spring Security (aucun endpoint protégé) -->
+		<dependency>
+			<groupId>org.springframework.security</groupId>
+			<artifactId>spring-security-crypto</artifactId>
+		</dependency>
+
 		<!-- ==================== Architecture ==================== -->
 		<!-- Déclaration des modules et de leurs dépendances autorisées (@ApplicationModule) -->
 		<dependency>
@@ -240,6 +247,7 @@
 						<param>com.github.lemeuralex.prediction_depenses.*.Calcul*Test</param>
 						<param>com.github.lemeuralex.prediction_depenses.*ValidatorTest</param>
 						<param>com.github.lemeuralex.prediction_depenses.*.MouvementRequestTest</param>
+						<param>com.github.lemeuralex.prediction_depenses.*.UtilisateurRequestTest</param>
 					</targetTests>
 				</configuration>
 			</plugin>
