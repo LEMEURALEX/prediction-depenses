@@ -1,9 +1,11 @@
 package com.github.lemeuralex.prediction_depenses.prediction.internal;
 
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.math.BigDecimal;
@@ -83,17 +85,42 @@ class PredictionControllerTest {
                             }
                             """, JsonCompareMode.STRICT));
         }
+
+        @ParameterizedTest
+        @ValueSource(strings = { "2000-01", "2100-12" })
+        void mois_limite(String mois) throws Exception {
+            mockMvc.perform(get("/api/prediction/{mois}", mois))
+                    .andExpect(status().isOk());
+
+            verify(predictionService).getPrediction(YearMonth.parse(mois));
+        }
     }
 
     @Nested
     class Refuse {
 
         @ParameterizedTest
+        @ValueSource(strings = { "1999-12", "2101-01", "+999999999-01" })
+        void mois_hors_plage(String mois) throws Exception {
+            mockMvc.perform(get("/api/prediction/{mois}", mois))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                    .andExpect(jsonPath("$.erreurs.length()").value(1))
+                    .andExpect(jsonPath("$.erreurs[0].champ").value("mois"))
+                    .andExpect(jsonPath("$.erreurs[0].message").isNotEmpty());
+
+            verifyNoInteractions(predictionService);
+        }
+
+        @ParameterizedTest
         @ValueSource(strings = { "2027-13", "abc" })
         void mois_invalide(String mois) throws Exception {
             mockMvc.perform(get("/api/prediction/{mois}", mois))
                     .andExpect(status().isBadRequest())
-                    .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
+                    .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                    .andExpect(jsonPath("$.erreurs.length()").value(1))
+                    .andExpect(jsonPath("$.erreurs[0].champ").value("mois"))
+                    .andExpect(jsonPath("$.erreurs[0].message").value("valeur illisible"));
 
             verifyNoInteractions(predictionService);
         }

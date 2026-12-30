@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.github.lemeuralex.prediction_depenses.budget.BudgetMensuel;
 import com.github.lemeuralex.prediction_depenses.budget.BudgetService;
+import com.github.lemeuralex.prediction_depenses.commun.MoisValide;
 
 import lombok.RequiredArgsConstructor;
 
@@ -21,7 +22,7 @@ class BudgetController {
     private final BudgetService budgetService;
 
     @GetMapping("/{mois}")
-    public ResponseEntity<BudgetMensuel> getBudgetMensuel(@PathVariable YearMonth mois) {
+    public ResponseEntity<BudgetMensuel> getBudgetMensuel(@PathVariable @MoisValide YearMonth mois) {
         return ResponseEntity.ok(budgetService.getBudgetMensuel(mois));
     }
 }

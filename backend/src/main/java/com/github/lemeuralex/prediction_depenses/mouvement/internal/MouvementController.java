@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
+import com.github.lemeuralex.prediction_depenses.commun.MoisValide;
 import com.github.lemeuralex.prediction_depenses.mouvement.MouvementRequest;
 import com.github.lemeuralex.prediction_depenses.mouvement.MouvementResponse;
 import com.github.lemeuralex.prediction_depenses.mouvement.MouvementService;
@@ -49,7 +50,7 @@ class MouvementController {
 
     @GetMapping
     public ResponseEntity<List<MouvementResponse>> getMouvements(
-            @RequestParam(required = false) YearMonth mois) {
+            @RequestParam(required = false) @MoisValide YearMonth mois) {
         List<MouvementResponse> mouvements = mois == null
                 ? mouvementService.getAllMouvements()
                 : mouvementService.findMouvementsByMois(mois);
