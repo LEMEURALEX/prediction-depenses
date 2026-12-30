@@ -12,6 +12,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.validation.FieldError;
 import org.springframework.validation.method.ParameterValidationResult;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
@@ -84,6 +85,19 @@ public class GestionnaireErreurs extends ResponseEntityExceptionHandler {
 
         ProblemDetail probleme = exception.getBody();
         probleme.setProperty("erreurs", erreurs);
+        return handleExceptionInternal(exception, probleme, headers, status, request);
+    }
+
+    /** Paramètre de requête obligatoire absent. */
+    @Override
+    protected ResponseEntity<Object> handleMissingServletRequestParameter(
+            MissingServletRequestParameterException exception,
+            HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        log.debug("Requête invalide, paramètre absent : {}", exception.getParameterName());
+
+        ProblemDetail probleme = exception.getBody();
+        probleme.setProperty("erreurs",
+                List.of(new ErreurChamp(exception.getParameterName(), "paramètre obligatoire")));
         return handleExceptionInternal(exception, probleme, headers, status, request);
     }
 
