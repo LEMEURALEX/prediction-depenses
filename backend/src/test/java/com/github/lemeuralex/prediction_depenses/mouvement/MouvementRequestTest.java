@@ -53,7 +53,7 @@ class MouvementRequestTest {
         }
 
         @Test
-        void montant_d_un_centime() {
+        void montant_minimal() {
             assertThat(champsEnErreur(depense("Loyer", new BigDecimal("0.01")))).isEmpty();
         }
 
