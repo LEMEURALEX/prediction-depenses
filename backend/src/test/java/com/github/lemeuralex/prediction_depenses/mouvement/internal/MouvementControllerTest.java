@@ -28,9 +28,12 @@ import com.github.lemeuralex.prediction_depenses.mouvement.MouvementService;
 import com.github.lemeuralex.prediction_depenses.mouvement.Recurrence;
 import com.github.lemeuralex.prediction_depenses.mouvement.Sens;
 import java.math.BigDecimal;
+import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
+import org.hibernate.exception.ConstraintViolationException;
+import org.hibernate.exception.DataException;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -40,6 +43,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -221,6 +225,30 @@ class MouvementControllerTest {
                                 .content("{ \"libelle\": "))
                         .andExpect(status().isBadRequest())
                         .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
+            }
+
+            @Test
+            void contrainte_sql_violee(CapturedOutput logs) throws Exception {
+                String message = "ERROR: new row violates check constraint\n"
+                        + "  Detail: Failing row contains (1, Secret, 999.99, DEPENSE)";
+                SQLException erreurSql = new SQLException(message, "23514");
+
+                verifierConflit(new DataIntegrityViolationException(
+                        message, new ConstraintViolationException(message, erreurSql, "mouvement_salaire_check")));
+
+                assertThat(logs)
+                        .contains("mouvement_salaire_check", "23514")
+                        .doesNotContain("Failing row contains", "Secret", "999.99");
+            }
+
+            @Test
+            void valeur_refusee_sans_contrainte_nommee(CapturedOutput logs) throws Exception {
+                String message = "ERROR: value too long, Secret, 999.99";
+                SQLException erreurSql = new SQLException(message, "22001");
+
+                verifierConflit(new DataIntegrityViolationException(message, new DataException(message, erreurSql)));
+
+                assertThat(logs).contains("inconnue", "22001").doesNotContain("Secret", "999.99");
             }
         }
     }
@@ -505,6 +533,20 @@ class MouvementControllerTest {
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.title").value("Mouvement introuvable"))
                 .andExpect(jsonPath("$.detail").value("Aucun mouvement avec l'id 42"));
+    }
+
+    private void verifierConflit(DataIntegrityViolationException exception) throws Exception {
+        given(mouvementService.createMouvement(any())).willThrow(exception);
+
+        mockMvc.perform(post("/api/mouvements")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(CORPS_VALIDE))
+                .andExpect(status().isConflict())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.title").value("Conflit avec les données existantes"))
+                .andExpect(jsonPath("$.detail").doesNotExist())
+                .andExpect(content().string(not(containsString("Secret"))))
+                .andExpect(content().string(not(containsString("999.99"))));
     }
 
     private void verifierRefus(MockHttpServletRequestBuilder requete, String corps, String champ) throws Exception {
