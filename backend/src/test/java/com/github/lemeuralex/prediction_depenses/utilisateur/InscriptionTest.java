@@ -1,5 +1,6 @@
 package com.github.lemeuralex.prediction_depenses.utilisateur;
 
+import static com.github.lemeuralex.prediction_depenses.JetonCsrf.jetonCsrf;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsStringIgnoringCase;
 import static org.hamcrest.Matchers.not;
@@ -112,6 +113,7 @@ class InscriptionTest {
 
     private ResultActions inscrire(String email, String motDePasse) throws Exception {
         return mockMvc.perform(post("/api/utilisateurs")
+                .with(jetonCsrf(mockMvc))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         { "email": "%s", "motDePasse": "%s" }
