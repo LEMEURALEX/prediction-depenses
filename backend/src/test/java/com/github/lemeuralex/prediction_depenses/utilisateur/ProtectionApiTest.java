@@ -165,6 +165,19 @@ class ProtectionApiTest {
         }
 
         @Test
+        void inscription_sans_jeton_csrf() throws Exception {
+            mockMvc.perform(post("/api/utilisateurs")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("""
+                                    { "email": "alice@exemple.fr", "motDePasse": "correct cheval pile" }
+                                    """))
+                    .andExpect(status().isForbidden())
+                    .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
+
+            assertThat(utilisateurRepository.count()).isZero();
+        }
+
+        @Test
         void ecriture_sans_jeton_csrf() throws Exception {
             mockMvc.perform(creationMouvement().cookie(jetonValide()))
                     .andExpect(status().isForbidden())
