@@ -2,11 +2,8 @@ package com.github.lemeuralex.prediction_depenses.commun.internal;
 
 import com.github.lemeuralex.prediction_depenses.commun.RessourceIntrouvableException;
 import java.sql.SQLException;
-import java.util.Collections;
-import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Objects;
-import java.util.Set;
 import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
 import org.hibernate.exception.ConstraintViolationException;
@@ -150,9 +147,7 @@ public class GestionnaireErreurs extends ResponseEntityExceptionHandler {
 
     /** Première cause du type demandé, ou null. */
     private static <T extends Throwable> T chercherCause(Throwable exception, Class<T> type) {
-        // Une chaîne de causes peut boucler
-        Set<Throwable> dejaVues = Collections.newSetFromMap(new IdentityHashMap<>());
-        for (Throwable cause = exception.getCause(); cause != null && dejaVues.add(cause); cause = cause.getCause()) {
+        for (Throwable cause = exception.getCause(); cause != null; cause = cause.getCause()) {
             if (type.isInstance(cause)) {
                 return type.cast(cause);
             }
