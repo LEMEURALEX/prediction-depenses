@@ -51,6 +51,14 @@ class UtilisateurRepositoryTest {
                             .getMotDePasse())
                     .isEqualTo(empreinte);
         }
+
+        @Test
+        void recherche_par_email() {
+            enregistrerEtRelire(new Utilisateur("alice@exemple.fr", EMPREINTE));
+
+            assertThat(utilisateurRepository.findByEmail("alice@exemple.fr")).isPresent();
+            assertThat(utilisateurRepository.findByEmail("bob@exemple.fr")).isEmpty();
+        }
     }
 
     @Nested

@@ -27,8 +27,6 @@ import org.springframework.web.util.WebUtils;
 @Configuration(proxyBeanMethods = false)
 class ConfigurationSecurite {
 
-    static final String COOKIE_JETON = "JETON";
-
     /** Accessibles sans authentification, mais toujours soumis à la protection CSRF. */
     private static final RequestMatcher ENDPOINTS_PUBLICS = new OrRequestMatcher(
             PathPatternRequestMatcher.pathPattern(HttpMethod.POST, "/api/utilisateurs"),
@@ -80,7 +78,7 @@ class ConfigurationSecurite {
         if (ENDPOINTS_PUBLICS.matches(request)) {
             return null;
         }
-        Cookie cookie = WebUtils.getCookie(request, COOKIE_JETON);
+        Cookie cookie = WebUtils.getCookie(request, CookieConnexion.NOM);
         return cookie == null ? null : cookie.getValue();
     }
 }
