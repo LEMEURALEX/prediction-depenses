@@ -1,0 +1,90 @@
+package com.github.lemeuralex.prediction_depenses.utilisateur.internal;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.github.lemeuralex.prediction_depenses.TestcontainersConfiguration;
+import jakarta.persistence.EntityManager;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.dao.DataIntegrityViolationException;
+
+@DataJpaTest
+@Import(TestcontainersConfiguration.class)
+class UtilisateurRepositoryTest {
+
+    private static final String EMPREINTE = "$2a$10$empreinte";
+
+    @Autowired
+    private UtilisateurRepository utilisateurRepository;
+
+    @Autowired
+    private EntityManager entityManager;
+
+    @Nested
+    class Accepte {
+
+        @Test
+        void utilisateur_complet() {
+            Utilisateur relu = enregistrerEtRelire(new Utilisateur("alice@exemple.fr", EMPREINTE));
+
+            assertThat(relu.getEmail()).isEqualTo("alice@exemple.fr");
+            assertThat(relu.getMotDePasse()).isEqualTo(EMPREINTE);
+        }
+
+        @Test
+        void email_de_254_caracteres() {
+            String email = "a".repeat(254);
+
+            assertThat(enregistrerEtRelire(new Utilisateur(email, EMPREINTE)).getEmail())
+                    .isEqualTo(email);
+        }
+    }
+
+    @Nested
+    class Refuse {
+
+        @Test
+        void email_deja_utilise() {
+            utilisateurRepository.saveAndFlush(new Utilisateur("alice@exemple.fr", EMPREINTE));
+
+            verifierRefus(new Utilisateur("alice@exemple.fr", EMPREINTE), "unique_utilisateur_email");
+        }
+
+        @Test
+        void email_avec_majuscule() {
+            verifierRefus(new Utilisateur("Alice@exemple.fr", EMPREINTE), "check_utilisateur_email_minuscules");
+        }
+
+        @Test
+        void email_de_255_caracteres() {
+            verifierRefus(new Utilisateur("a".repeat(255), EMPREINTE), "character varying(254)");
+        }
+
+        @Test
+        void email_absent() {
+            verifierRefus(new Utilisateur(null, EMPREINTE), "email");
+        }
+
+        @Test
+        void empreinte_absente() {
+            verifierRefus(new Utilisateur("alice@exemple.fr", null), "mot_de_passe");
+        }
+    }
+
+    private void verifierRefus(Utilisateur utilisateur, String cause) {
+        assertThatThrownBy(() -> utilisateurRepository.saveAndFlush(utilisateur))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining(cause);
+    }
+
+    private Utilisateur enregistrerEtRelire(Utilisateur utilisateur) {
+        Long id = utilisateurRepository.saveAndFlush(utilisateur).getId();
+        // Vide le cache d'Hibernate : sans ça, findById renvoie l'objet en mémoire sans lire la base
+        entityManager.clear();
+        return utilisateurRepository.findById(id).orElseThrow();
+    }
+}
