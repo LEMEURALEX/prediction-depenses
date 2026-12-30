@@ -4,6 +4,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import java.time.Instant;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -24,8 +25,9 @@ public class Utilisateur {
     /** Empreinte BCrypt, jamais le mot de passe saisi. */
     private String motDePasse;
 
-    /** Faux : compte bloqué, jusqu'à ce qu'un administrateur remette la valeur à vrai en base. */
-    private boolean autorise = true;
+    /** Fin du blocage. Absente ou passée : compte non bloqué. */
+    @Nullable
+    private Instant bloqueJusqua;
 
     /** Échecs de mot de passe consécutifs. */
     private int essaisRates;

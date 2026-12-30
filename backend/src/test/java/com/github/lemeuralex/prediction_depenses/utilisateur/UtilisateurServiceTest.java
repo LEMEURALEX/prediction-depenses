@@ -14,6 +14,9 @@ import static org.mockito.Mockito.verify;
 
 import com.github.lemeuralex.prediction_depenses.utilisateur.internal.Utilisateur;
 import com.github.lemeuralex.prediction_depenses.utilisateur.internal.UtilisateurRepository;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.Optional;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Nested;
@@ -35,11 +38,14 @@ class UtilisateurServiceTest {
 
     private static final String EMAIL = "alice@exemple.fr";
     private static final String MOT_DE_PASSE = "correct cheval pile";
+    private static final Instant MAINTENANT = Instant.parse("2026-12-30T10:00:00Z");
+    private static final Instant FIN_BLOCAGE = Instant.parse("2026-12-30T10:15:00Z");
 
     private final UtilisateurRepository repository = mock(UtilisateurRepository.class);
     // Coût minimal : l'empreinte reste réelle, sans ralentir le test
     private final PasswordEncoder passwordEncoder = spy(new BCryptPasswordEncoder(4));
-    private final UtilisateurService service = new UtilisateurService(repository, passwordEncoder);
+    private final UtilisateurService service =
+            new UtilisateurService(repository, passwordEncoder, Clock.fixed(MAINTENANT, ZoneOffset.UTC));
 
     @AfterEach
     void viderContexte() {
@@ -78,7 +84,7 @@ class UtilisateurServiceTest {
             @Test
             void identifiants_valides() {
                 enregistrerAlice();
-                given(repository.reinitialiserEssais(7L)).willReturn(1);
+                given(repository.reinitialiserEssais(7L, MAINTENANT)).willReturn(1);
 
                 assertThat(service.authentifier(new ConnexionRequest("Alice@exemple.fr", MOT_DE_PASSE)))
                         .isEqualTo(7L);
@@ -92,10 +98,10 @@ class UtilisateurServiceTest {
             }
 
             @Test
-            void compte_autorise() {
-                given(repository.existsByIdAndAutoriseTrue(7L)).willReturn(true);
+            void compte_existant() {
+                given(repository.existsById(7L)).willReturn(true);
 
-                assertThatCode(() -> service.verifierCompteAutorise(7L)).doesNotThrowAnyException();
+                assertThatCode(() -> service.verifierCompteExistant(7L)).doesNotThrowAnyException();
             }
 
             @Test
@@ -116,7 +122,7 @@ class UtilisateurServiceTest {
                 enregistrerAlice();
 
                 verifierRefus(EMAIL, "mauvais cheval pile");
-                verify(repository).enregistrerEchec(EMAIL);
+                verify(repository).enregistrerEchec(EMAIL, MAINTENANT, FIN_BLOCAGE);
             }
 
             @Test
@@ -130,9 +136,11 @@ class UtilisateurServiceTest {
             @Test
             void compte_bloque_malgre_mot_de_passe_correct() {
                 enregistrerAlice();
-                given(repository.reinitialiserEssais(7L)).willReturn(0);
+                given(repository.reinitialiserEssais(7L, MAINTENANT)).willReturn(0);
 
                 verifierRefus(EMAIL, MOT_DE_PASSE);
+                // Même durée de réponse que pour un compte non bloqué
+                verify(passwordEncoder).matches(eq(MOT_DE_PASSE), startsWith("$2a$"));
             }
 
             @Test
@@ -147,8 +155,8 @@ class UtilisateurServiceTest {
             }
 
             @Test
-            void compte_supprime_ou_bloque() {
-                assertThatThrownBy(() -> service.verifierCompteAutorise(7L))
+            void compte_supprime() {
+                assertThatThrownBy(() -> service.verifierCompteExistant(7L))
                         .isInstanceOf(AuthenticationCredentialsNotFoundException.class);
             }
 
@@ -181,11 +189,11 @@ class UtilisateurServiceTest {
             @Test
             void mot_de_passe_correct() {
                 connecterAlice();
-                given(repository.deleteUtilisateurById(7L)).willReturn(1);
+                given(repository.deleteUtilisateurById(7L, MAINTENANT)).willReturn(1);
 
                 service.deleteUtilisateurConnecte(new SuppressionCompteRequest(MOT_DE_PASSE));
 
-                verify(repository).deleteUtilisateurById(7L);
+                verify(repository).deleteUtilisateurById(7L, MAINTENANT);
             }
         }
 
@@ -199,8 +207,8 @@ class UtilisateurServiceTest {
                 assertThatThrownBy(() ->
                                 service.deleteUtilisateurConnecte(new SuppressionCompteRequest("mauvais cheval pile")))
                         .isInstanceOf(AccessDeniedException.class);
-                verify(repository).enregistrerEchec(EMAIL);
-                verify(repository, never()).deleteUtilisateurById(any());
+                verify(repository).enregistrerEchec(EMAIL, MAINTENANT, FIN_BLOCAGE);
+                verify(repository, never()).deleteUtilisateurById(any(), any());
             }
 
             @Test
@@ -208,13 +216,24 @@ class UtilisateurServiceTest {
                 seConnecter("7");
 
                 verifierCompteIndisponible();
-                verify(repository, never()).deleteUtilisateurById(any());
+                verify(repository, never()).deleteUtilisateurById(any(), any());
+            }
+
+            @Test
+            void compte_bloque_malgre_mot_de_passe_correct() {
+                connecterAlice();
+                given(repository.deleteUtilisateurById(7L, MAINTENANT)).willReturn(0);
+                given(repository.existsById(7L)).willReturn(true);
+
+                assertThatThrownBy(() -> service.deleteUtilisateurConnecte(new SuppressionCompteRequest(MOT_DE_PASSE)))
+                        .isInstanceOf(AccessDeniedException.class);
             }
 
             @Test
             void utilisateur_supprime_par_requete_simultanee() {
                 connecterAlice();
-                given(repository.deleteUtilisateurById(7L)).willReturn(0);
+                given(repository.deleteUtilisateurById(7L, MAINTENANT)).willReturn(0);
+                given(repository.existsById(7L)).willReturn(false);
 
                 verifierCompteIndisponible();
             }
