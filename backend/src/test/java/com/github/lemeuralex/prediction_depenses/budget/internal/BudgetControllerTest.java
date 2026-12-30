@@ -26,9 +26,14 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 @WebMvcTest(BudgetController.class)
 class BudgetControllerTest {
+
+    // Lignes CSV : nombre de mois refusé, message attendu
+    private static final String TROP_PETIT = "0, le nombre de mois doit être supérieur ou égal à 1";
+    private static final String TROP_GRAND = "25, le nombre de mois doit être inférieur ou égal à 24";
 
     @Autowired
     private MockMvc mockMvc;
@@ -165,41 +170,17 @@ class BudgetControllerTest {
         }
 
         @ParameterizedTest
-        @CsvSource({
-            "0, le nombre de mois doit être supérieur ou égal à 1",
-            "25, le nombre de mois doit être inférieur ou égal à 24"
-        })
+        @CsvSource({TROP_PETIT, TROP_GRAND})
         void historique_nombre_mois_hors_plage(String nombreMois, String message) throws Exception {
-            mockMvc.perform(get("/api/budget/historique")
-                            .param("jusqua", "2026-12")
-                            .param("nombreMois", nombreMois))
-                    .andExpect(status().isBadRequest())
-                    .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
-                    .andExpect(jsonPath("$.erreurs.length()").value(1))
-                    .andExpect(jsonPath("$.erreurs[0].champ").value("nombreMois"))
-                    .andExpect(jsonPath("$.erreurs[0].message").value(message));
-
-            verifyNoInteractions(budgetService);
+            verifierNombreMoisRefuse(get("/api/budget/historique"), nombreMois, message);
         }
 
         @ParameterizedTest
-        @CsvSource({
-            "0, le nombre de mois doit être supérieur ou égal à 1",
-            "25, le nombre de mois doit être inférieur ou égal à 24"
-        })
+        @CsvSource({TROP_PETIT, TROP_GRAND})
         void historique_nombre_mois_hors_plage_avec_langue_anglaise(String nombreMois, String message)
                 throws Exception {
-            mockMvc.perform(get("/api/budget/historique")
-                            .header(HttpHeaders.ACCEPT_LANGUAGE, "en")
-                            .param("jusqua", "2026-12")
-                            .param("nombreMois", nombreMois))
-                    .andExpect(status().isBadRequest())
-                    .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
-                    .andExpect(jsonPath("$.erreurs.length()").value(1))
-                    .andExpect(jsonPath("$.erreurs[0].champ").value("nombreMois"))
-                    .andExpect(jsonPath("$.erreurs[0].message").value(message));
-
-            verifyNoInteractions(budgetService);
+            verifierNombreMoisRefuse(
+                    get("/api/budget/historique").header(HttpHeaders.ACCEPT_LANGUAGE, "en"), nombreMois, message);
         }
 
         @ParameterizedTest
@@ -254,6 +235,18 @@ class BudgetControllerTest {
 
             verifyNoInteractions(budgetService);
         }
+    }
+
+    private void verifierNombreMoisRefuse(MockHttpServletRequestBuilder requete, String nombreMois, String message)
+            throws Exception {
+        mockMvc.perform(requete.param("jusqua", "2026-12").param("nombreMois", nombreMois))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.erreurs.length()").value(1))
+                .andExpect(jsonPath("$.erreurs[0].champ").value("nombreMois"))
+                .andExpect(jsonPath("$.erreurs[0].message").value(message));
+
+        verifyNoInteractions(budgetService);
     }
 
     private static BudgetMensuel budget(YearMonth mois) {
