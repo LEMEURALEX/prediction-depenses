@@ -6,7 +6,7 @@ paths:
 # API
 
 ## HTTP
-- Créer → 201 + `Location` ; supprimer → 204 ; ressource inconnue → 404.
+- Créer → 201 + `Location` ; supprimer → 204 ; ressource inconnue → 404 ; donnée refusée par une contrainte SQL → 409, sans détail technique.
 
 ## Exceptions métier
 - Étendre `commun/RessourceIntrouvableException` (ex. `MouvementIntrouvableException`).
@@ -18,6 +18,7 @@ paths:
 
 ## Logs
 - Jamais de valeur saisie par l'utilisateur (libellé, montant, dates, données financières) ni de message d'exception SQL uniquement les noms de champs.
+- Erreur inattendue : logger le type et la trace des appels, jamais le message de l'exception ni de ses causes (`ExceptionSansMessage`).
 - Les noms de champs et les identifiants techniques sont autorisés.
 
 ## Tests

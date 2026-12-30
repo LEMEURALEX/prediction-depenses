@@ -1,5 +1,6 @@
 package com.github.lemeuralex.prediction_depenses.mouvement.internal;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.endsWith;
 import static org.hamcrest.Matchers.not;
@@ -27,15 +28,22 @@ import com.github.lemeuralex.prediction_depenses.mouvement.MouvementService;
 import com.github.lemeuralex.prediction_depenses.mouvement.Recurrence;
 import com.github.lemeuralex.prediction_depenses.mouvement.Sens;
 import java.math.BigDecimal;
+import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
+import org.hibernate.exception.ConstraintViolationException;
+import org.hibernate.exception.DataException;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -43,6 +51,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 @WebMvcTest(MouvementController.class)
+@ExtendWith(OutputCaptureExtension.class)
 class MouvementControllerTest {
 
     private static final String CORPS_VALIDE = """
@@ -217,6 +226,39 @@ class MouvementControllerTest {
                         .andExpect(status().isBadRequest())
                         .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
             }
+
+            @Test
+            void contrainte_sql_violee(CapturedOutput logs) throws Exception {
+                String message = "ERROR: new row violates check constraint\n"
+                        + "  Detail: Failing row contains (1, Secret, 999.99, DEPENSE)";
+                SQLException erreurSql = new SQLException(message, "23514");
+
+                verifierConflit(new DataIntegrityViolationException(
+                        message, new ConstraintViolationException(message, erreurSql, "mouvement_salaire_check")));
+
+                assertThat(logs)
+                        .contains("mouvement_salaire_check", "23514")
+                        .doesNotContain("Failing row contains", "Secret", "999.99");
+            }
+
+            @Test
+            void valeur_refusee_sans_contrainte_nommee(CapturedOutput logs) throws Exception {
+                String message = "ERROR: value too long, Secret, 999.99";
+                SQLException erreurSql = new SQLException(message, "22001");
+
+                verifierConflit(new DataIntegrityViolationException(message, new DataException(message, erreurSql)));
+
+                assertThat(logs).contains("inconnue", "22001").doesNotContain("Secret", "999.99");
+            }
+
+            @Test
+            void donnee_refusee_sans_erreur_sql(CapturedOutput logs) throws Exception {
+                verifierConflit(new DataIntegrityViolationException("Secret, 999.99"));
+
+                assertThat(logs)
+                        .contains("contrainte : inconnue, SQLState : inconnu")
+                        .doesNotContain("Secret", "999.99");
+            }
         }
     }
 
@@ -323,8 +365,9 @@ class MouvementControllerTest {
             }
 
             @Test
-            void erreur_inattendue_sans_detail_technique() throws Exception {
-                given(mouvementService.findMouvementById(1L)).willThrow(new RuntimeException("secret interne"));
+            void erreur_inattendue_sans_detail_technique(CapturedOutput logs) throws Exception {
+                given(mouvementService.findMouvementById(1L))
+                        .willThrow(new RuntimeException("secret interne", new IllegalStateException("secret interne")));
 
                 mockMvc.perform(get("/api/mouvements/1"))
                         .andExpect(status().isInternalServerError())
@@ -332,6 +375,11 @@ class MouvementControllerTest {
                         .andExpect(jsonPath("$.title").value("Erreur interne"))
                         .andExpect(jsonPath("$.detail").doesNotExist())
                         .andExpect(content().string(not(containsString("secret interne"))));
+
+                assertThat(logs)
+                        .doesNotContain("secret interne")
+                        .contains("Erreur interne", "java.lang.RuntimeException", "java.lang.IllegalStateException")
+                        .contains("at " + MouvementControllerTest.class.getName());
             }
         }
     }
@@ -494,6 +542,20 @@ class MouvementControllerTest {
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.title").value("Mouvement introuvable"))
                 .andExpect(jsonPath("$.detail").value("Aucun mouvement avec l'id 42"));
+    }
+
+    private void verifierConflit(DataIntegrityViolationException exception) throws Exception {
+        given(mouvementService.createMouvement(any())).willThrow(exception);
+
+        mockMvc.perform(post("/api/mouvements")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(CORPS_VALIDE))
+                .andExpect(status().isConflict())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.title").value("Conflit avec les données existantes"))
+                .andExpect(jsonPath("$.detail").doesNotExist())
+                .andExpect(content().string(not(containsString("Secret"))))
+                .andExpect(content().string(not(containsString("999.99"))));
     }
 
     private void verifierRefus(MockHttpServletRequestBuilder requete, String corps, String champ) throws Exception {
