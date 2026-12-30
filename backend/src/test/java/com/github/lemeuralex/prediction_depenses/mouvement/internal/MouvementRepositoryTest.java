@@ -7,9 +7,12 @@ import com.github.lemeuralex.prediction_depenses.TestcontainersConfiguration;
 import com.github.lemeuralex.prediction_depenses.mouvement.Categorie;
 import com.github.lemeuralex.prediction_depenses.mouvement.Recurrence;
 import com.github.lemeuralex.prediction_depenses.mouvement.Sens;
+import com.github.lemeuralex.prediction_depenses.utilisateur.internal.Utilisateur;
+import com.github.lemeuralex.prediction_depenses.utilisateur.internal.UtilisateurRepository;
 import jakarta.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -35,6 +38,18 @@ class MouvementRepositoryTest {
     @Autowired
     private EntityManager entityManager;
 
+    @Autowired
+    private UtilisateurRepository utilisateurRepository;
+
+    private Long idUtilisateur;
+
+    @BeforeEach
+    void creerUtilisateur() {
+        idUtilisateur = utilisateurRepository
+                .save(new Utilisateur("alice@exemple.fr", "empreinte"))
+                .getId();
+    }
+
     @Nested
     class Accepte {
 
@@ -48,6 +63,7 @@ class MouvementRepositoryTest {
 
             // Then
             assertThat(relu.getId()).isNotNull();
+            assertThat(relu.getUtilisateurId()).isEqualTo(idUtilisateur);
             assertThat(relu.getLibelle()).isEqualTo("Courses");
             assertThat(relu.getMontant()).isEqualByComparingTo("100.50");
             assertThat(relu.getSens()).isEqualTo(Sens.DEPENSE);
@@ -100,6 +116,25 @@ class MouvementRepositoryTest {
 
     @Nested
     class Refuse {
+
+        @Test
+        void utilisateur_absent() {
+            Mouvement mouvement = creerMouvementDe(null);
+
+            assertThatThrownBy(() -> mouvementRepository.saveAndFlush(mouvement))
+                    .isInstanceOf(DataIntegrityViolationException.class)
+                    .hasMessageContaining("utilisateur_id");
+        }
+
+        @Test
+        void utilisateur_inconnu() {
+            // Les ids générés commencent à 1
+            Mouvement mouvement = creerMouvementDe(0L);
+
+            assertThatThrownBy(() -> mouvementRepository.saveAndFlush(mouvement))
+                    .isInstanceOf(DataIntegrityViolationException.class)
+                    .hasMessageContaining("fk_mouvement_utilisateur");
+        }
 
         @Test
         void sens_absent() {
@@ -166,12 +201,32 @@ class MouvementRepositoryTest {
     }
 
     private Mouvement creerMouvement(String montant, Sens sens, Recurrence recurrence, Categorie categorie) {
-        return new Mouvement("Courses", new BigDecimal(montant), sens, recurrence, categorie, DATE, null);
+        return new Mouvement(
+                idUtilisateur, "Courses", new BigDecimal(montant), sens, recurrence, categorie, DATE, null);
     }
 
     private Mouvement creerMouvementAvecDateFin(Recurrence recurrence, LocalDate dateFin) {
         return new Mouvement(
-                "Courses", new BigDecimal("100.50"), Sens.DEPENSE, recurrence, Categorie.BESOIN, DATE, dateFin);
+                idUtilisateur,
+                "Courses",
+                new BigDecimal("100.50"),
+                Sens.DEPENSE,
+                recurrence,
+                Categorie.BESOIN,
+                DATE,
+                dateFin);
+    }
+
+    private static Mouvement creerMouvementDe(Long idUtilisateur) {
+        return new Mouvement(
+                idUtilisateur,
+                "Courses",
+                new BigDecimal("100.50"),
+                Sens.DEPENSE,
+                Recurrence.FIXE,
+                Categorie.BESOIN,
+                DATE,
+                null);
     }
 
     private Mouvement enregistrerEtRelire(Mouvement mouvement) {

@@ -3,6 +3,7 @@ package com.github.lemeuralex.prediction_depenses.mouvement.internal;
 import com.github.lemeuralex.prediction_depenses.mouvement.Categorie;
 import com.github.lemeuralex.prediction_depenses.mouvement.Recurrence;
 import com.github.lemeuralex.prediction_depenses.mouvement.Sens;
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -26,6 +27,10 @@ public class Mouvement {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    /** Propriétaire, fixé à la création. Simple id : l'entité Utilisateur appartient à un autre module. */
+    @Column(updatable = false)
+    private Long utilisateurId;
+
     private String libelle;
     private BigDecimal montant;
 
@@ -46,6 +51,7 @@ public class Mouvement {
     private LocalDate dateFin;
 
     public Mouvement(
+            Long utilisateurId,
             String libelle,
             BigDecimal montant,
             Sens sens,
@@ -53,6 +59,7 @@ public class Mouvement {
             @Nullable Categorie categorie,
             LocalDate dateMouvement,
             @Nullable LocalDate dateFin) {
+        this.utilisateurId = utilisateurId;
         this.libelle = libelle;
         this.montant = montant;
         this.sens = sens;
@@ -62,7 +69,7 @@ public class Mouvement {
         this.dateFin = dateFin;
     }
 
-    /** Remplace tous les champs, sauf l'id. */
+    /** Remplace tous les champs, sauf l'id et le propriétaire. */
     public void update(
             String libelle,
             BigDecimal montant,
