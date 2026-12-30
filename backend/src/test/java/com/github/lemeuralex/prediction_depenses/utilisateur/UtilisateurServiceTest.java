@@ -12,12 +12,19 @@ import static org.mockito.Mockito.verify;
 import com.github.lemeuralex.prediction_depenses.utilisateur.internal.Utilisateur;
 import com.github.lemeuralex.prediction_depenses.utilisateur.internal.UtilisateurRepository;
 import java.util.Optional;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.core.authority.AuthorityUtils;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.test.util.ReflectionTestUtils;
 
 class UtilisateurServiceTest {
@@ -29,6 +36,11 @@ class UtilisateurServiceTest {
     // Coût minimal : l'empreinte reste réelle, sans ralentir le test
     private final PasswordEncoder passwordEncoder = spy(new BCryptPasswordEncoder(4));
     private final UtilisateurService service = new UtilisateurService(repository, passwordEncoder);
+
+    @AfterEach
+    void viderContexte() {
+        SecurityContextHolder.clearContext();
+    }
 
     @Nested
     class Create {
@@ -91,6 +103,66 @@ class UtilisateurServiceTest {
                 verifierRefus("bob@exemple.fr", "mot de passe factice");
             }
         }
+    }
+
+    @Nested
+    class Read {
+
+        @Nested
+        class Accepte {
+
+            @Test
+            void id_du_jeton() {
+                seConnecter("7");
+
+                assertThat(service.getIdUtilisateurConnecte()).isEqualTo(7L);
+            }
+
+            @Test
+            void utilisateur_connecte() {
+                Utilisateur alice = alice();
+                given(repository.findById(7L)).willReturn(Optional.of(alice));
+                seConnecter("7");
+
+                assertThat(service.getUtilisateurConnecte()).isEqualTo(new UtilisateurResponse(EMAIL));
+            }
+        }
+
+        @Nested
+        class Refuse {
+
+            @Test
+            void contexte_vide() {
+                assertThatThrownBy(service::getIdUtilisateurConnecte)
+                        .isInstanceOf(AuthenticationCredentialsNotFoundException.class);
+            }
+
+            @Test
+            void requete_anonyme() {
+                SecurityContextHolder.getContext()
+                        .setAuthentication(new AnonymousAuthenticationToken(
+                                "cle", "anonymousUser", AuthorityUtils.createAuthorityList("ROLE_ANONYMOUS")));
+
+                assertThatThrownBy(service::getIdUtilisateurConnecte)
+                        .isInstanceOf(AuthenticationCredentialsNotFoundException.class);
+            }
+
+            @Test
+            void utilisateur_absent_de_la_base() {
+                seConnecter("7");
+
+                assertThatThrownBy(service::getUtilisateurConnecte)
+                        .isInstanceOf(AuthenticationCredentialsNotFoundException.class);
+            }
+        }
+    }
+
+    private static void seConnecter(String sujet) {
+        Jwt jeton = Jwt.withTokenValue("jeton")
+                .header("alg", "HS256")
+                .subject(sujet)
+                .build();
+        SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(jeton));
     }
 
     private void enregistrerAlice() {

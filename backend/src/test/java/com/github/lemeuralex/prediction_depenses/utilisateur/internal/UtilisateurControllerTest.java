@@ -5,6 +5,7 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -40,37 +41,54 @@ class UtilisateurControllerTest {
     private UtilisateurService utilisateurService;
 
     @Nested
-    class Accepte {
+    class Create {
 
-        @Test
-        void utilisateur_valide_sans_location() throws Exception {
-            given(utilisateurService.createUtilisateur(
-                            new UtilisateurRequest("alice@exemple.fr", "correct cheval pile")))
-                    .willReturn(new UtilisateurResponse("alice@exemple.fr"));
+        @Nested
+        class Accepte {
 
-            inscrire("  Alice@exemple.fr ", "correct cheval pile")
-                    .andExpect(status().isCreated())
-                    .andExpect(header().doesNotExist("Location"))
-                    // Strict : aucun autre champ que l'email
-                    .andExpect(content().json("{ \"email\": \"alice@exemple.fr\" }", JsonCompareMode.STRICT));
+            @Test
+            void utilisateur_valide_sans_location() throws Exception {
+                given(utilisateurService.createUtilisateur(
+                                new UtilisateurRequest("alice@exemple.fr", "correct cheval pile")))
+                        .willReturn(new UtilisateurResponse("alice@exemple.fr"));
+
+                inscrire("  Alice@exemple.fr ", "correct cheval pile")
+                        .andExpect(status().isCreated())
+                        .andExpect(header().doesNotExist("Location"))
+                        // Strict : aucun autre champ que l'email
+                        .andExpect(content().json("{ \"email\": \"alice@exemple.fr\" }", JsonCompareMode.STRICT));
+            }
+        }
+
+        @Nested
+        class Refuse {
+
+            @Test
+            void email_mal_forme(CapturedOutput logs) throws Exception {
+                verifierRefus(inscrire("alice.exemple.fr", "correct cheval pile"), "email");
+
+                assertThat(logs).doesNotContain("alice.exemple.fr", "correct cheval pile");
+            }
+
+            @Test
+            void mot_de_passe_trop_court(CapturedOutput logs) throws Exception {
+                verifierRefus(inscrire("alice@exemple.fr", "cheval pile"), "motDePasse");
+
+                assertThat(logs).doesNotContain("alice@exemple.fr", "cheval pile");
+            }
         }
     }
 
     @Nested
-    class Refuse {
+    class Read {
 
         @Test
-        void email_mal_forme(CapturedOutput logs) throws Exception {
-            verifierRefus(inscrire("alice.exemple.fr", "correct cheval pile"), "email");
+        void utilisateur_connecte() throws Exception {
+            given(utilisateurService.getUtilisateurConnecte()).willReturn(new UtilisateurResponse("alice@exemple.fr"));
 
-            assertThat(logs).doesNotContain("alice.exemple.fr", "correct cheval pile");
-        }
-
-        @Test
-        void mot_de_passe_trop_court(CapturedOutput logs) throws Exception {
-            verifierRefus(inscrire("alice@exemple.fr", "cheval pile"), "motDePasse");
-
-            assertThat(logs).doesNotContain("alice@exemple.fr", "cheval pile");
+            mockMvc.perform(get("/api/utilisateurs/moi"))
+                    .andExpect(status().isOk())
+                    .andExpect(content().json("{ \"email\": \"alice@exemple.fr\" }", JsonCompareMode.STRICT));
         }
     }
 

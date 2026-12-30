@@ -3,8 +3,11 @@ package com.github.lemeuralex.prediction_depenses.utilisateur;
 import com.github.lemeuralex.prediction_depenses.utilisateur.internal.Utilisateur;
 import com.github.lemeuralex.prediction_depenses.utilisateur.internal.UtilisateurRepository;
 import java.util.Objects;
+import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -51,6 +54,24 @@ public class UtilisateurService {
         }
         // Utilisateur lu en base : son id est toujours renseigné
         return Objects.requireNonNull(utilisateur.getId());
+    }
+
+    /** Id de l'utilisateur de la requête en cours, lu dans son jeton. Destiné aussi aux autres modules. */
+    public Long getIdUtilisateurConnecte() {
+        // Une requête anonyme a aussi une authentification : seul un jeton vérifié désigne un utilisateur
+        if (SecurityContextHolder.getContext().getAuthentication() instanceof JwtAuthenticationToken jeton) {
+            return Long.valueOf(jeton.getName());
+        }
+        throw new AuthenticationCredentialsNotFoundException("Aucun utilisateur connecté");
+    }
+
+    @Transactional(readOnly = true)
+    public UtilisateurResponse getUtilisateurConnecte() {
+        return utilisateurRepository
+                .findById(getIdUtilisateurConnecte())
+                .map(UtilisateurResponse::from)
+                // Compte supprimé depuis la création du jeton : il faut se reconnecter
+                .orElseThrow(() -> new AuthenticationCredentialsNotFoundException("Utilisateur du jeton absent"));
     }
 
     private String calculerEmpreinte(String motDePasse) {

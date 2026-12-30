@@ -29,6 +29,7 @@ import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -181,6 +182,38 @@ class ConnexionTest {
             @Test
             void deconnexion_sans_jeton_csrf() throws Exception {
                 mockMvc.perform(post("/api/deconnexion").cookie(seConnecter())).andExpect(status().isForbidden());
+            }
+        }
+    }
+
+    @Nested
+    class Read {
+
+        @Nested
+        class Accepte {
+
+            @Test
+            void utilisateur_connecte() throws Exception {
+                mockMvc.perform(get("/api/utilisateurs/moi").cookie(seConnecter()))
+                        .andExpect(status().isOk())
+                        .andExpect(content().json("{ \"email\": \"alice@exemple.fr\" }", JsonCompareMode.STRICT));
+            }
+        }
+
+        @Nested
+        class Refuse {
+
+            @Test
+            void requete_sans_cookie() throws Exception {
+                refuser(get("/api/utilisateurs/moi"));
+            }
+
+            @Test
+            void utilisateur_absent_de_la_base() throws Exception {
+                Cookie jeton = seConnecter();
+                utilisateurRepository.deleteAll();
+
+                refuser(get("/api/utilisateurs/moi").cookie(jeton));
             }
         }
     }
