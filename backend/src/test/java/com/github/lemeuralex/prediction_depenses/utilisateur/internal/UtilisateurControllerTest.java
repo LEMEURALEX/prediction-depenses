@@ -82,13 +82,18 @@ class UtilisateurControllerTest {
     @Nested
     class Read {
 
-        @Test
-        void utilisateur_connecte() throws Exception {
-            given(utilisateurService.getUtilisateurConnecte()).willReturn(new UtilisateurResponse("alice@exemple.fr"));
+        @Nested
+        class Accepte {
 
-            mockMvc.perform(get("/api/utilisateurs/moi"))
-                    .andExpect(status().isOk())
-                    .andExpect(content().json("{ \"email\": \"alice@exemple.fr\" }", JsonCompareMode.STRICT));
+            @Test
+            void utilisateur_connecte() throws Exception {
+                given(utilisateurService.getUtilisateurConnecte())
+                        .willReturn(new UtilisateurResponse("alice@exemple.fr"));
+
+                mockMvc.perform(get("/api/utilisateurs/moi"))
+                        .andExpect(status().isOk())
+                        .andExpect(content().json("{ \"email\": \"alice@exemple.fr\" }", JsonCompareMode.STRICT));
+            }
         }
     }
 
