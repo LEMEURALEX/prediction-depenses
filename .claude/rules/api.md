@@ -6,7 +6,7 @@ paths:
 # API
 
 ## HTTP
-- Créer → 201 + `Location` ; supprimer → 204 ; ressource inconnue → 404 ; donnée refusée par une contrainte SQL → 409, sans détail technique.
+- Créer → 201, avec `Location` si la ressource est consultable par une URL ; supprimer → 204 ; ressource inconnue → 404 ; donnée refusée par une contrainte SQL → 409, sans détail technique.
 
 ## Exceptions métier
 - Étendre `commun/RessourceIntrouvableException` (ex. `MouvementIntrouvableException`).
