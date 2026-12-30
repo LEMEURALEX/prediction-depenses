@@ -12,6 +12,12 @@ paths:
 - Étendre `commun/RessourceIntrouvableException` (ex. `MouvementIntrouvableException`).
 - Aucune dépendance HTTP dans les services.
 
+## Sécurité
+- Tout endpoint est authentifié, sauf ceux listés explicitement comme publics.
+- Toute lecture ou écriture de données est filtrée par l'utilisateur connecté, dans le service.
+- Ressource d'un autre utilisateur → 404, jamais 403.
+- Jamais de mot de passe, de jeton ni d'email dans les logs.
+
 ## Validation
 - Annotations sur le record `*Request`.
 - Une règle portant sur plusieurs champs devient une contrainte de classe dont l'erreur est rattachée au bon champ avec `addPropertyNode` (ex. `CategorieCoherente`).
