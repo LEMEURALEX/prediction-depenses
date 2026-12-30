@@ -17,6 +17,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 class SuppressionCompteRequestTest {
 
     private static final String MOT_DE_PASSE_OBLIGATOIRE = "le mot de passe est obligatoire";
+    private static final String MOT_DE_PASSE_TROP_LONG = "le mot de passe ne doit pas dépasser 72 octets en UTF-8";
 
     private static ValidatorFactory validatorFactory;
     private static Validator validator;
@@ -43,6 +44,12 @@ class SuppressionCompteRequestTest {
         }
 
         @Test
+        void mot_de_passe_accentue_de_72_octets() {
+            assertThat(validator.validate(new SuppressionCompteRequest("é".repeat(36))))
+                    .isEmpty();
+        }
+
+        @Test
         void to_string_sans_valeur_saisie() {
             assertThat(new SuppressionCompteRequest("correct cheval pile").toString())
                     .doesNotContain("correct cheval pile");
@@ -65,7 +72,12 @@ class SuppressionCompteRequestTest {
 
         @Test
         void mot_de_passe_de_73_octets() {
-            verifierRefus("a".repeat(73), "le mot de passe ne doit pas dépasser 72 octets en UTF-8");
+            verifierRefus("a".repeat(73), MOT_DE_PASSE_TROP_LONG);
+        }
+
+        @Test
+        void mot_de_passe_accentue_de_74_octets() {
+            verifierRefus("é".repeat(37), MOT_DE_PASSE_TROP_LONG);
         }
     }
 

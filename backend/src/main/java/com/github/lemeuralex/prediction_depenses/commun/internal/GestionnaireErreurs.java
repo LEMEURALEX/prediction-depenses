@@ -16,7 +16,6 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
-import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
 import org.springframework.validation.method.ParameterValidationResult;
@@ -74,20 +73,13 @@ public class GestionnaireErreurs extends ResponseEntityExceptionHandler {
         return probleme;
     }
 
-    /**
-     * Même réponse quelle que soit la cause : la préciser aiderait à deviner un compte ou un jeton. Le détail ajouté aux
-     * identifiants refusés est donc le même pour tous, accès bloqué ou non.
-     */
+    /** Même réponse quelle que soit la cause : le détail aiderait à deviner un compte ou un jeton. */
     @ExceptionHandler
     ProblemDetail gererNonAuthentifie(AuthenticationException exception) {
         log.debug("Authentification refusée : {}", exception.getClass().getSimpleName());
 
         ProblemDetail probleme = ProblemDetail.forStatus(HttpStatus.UNAUTHORIZED);
         probleme.setTitle("Authentification refusée");
-        if (exception instanceof BadCredentialsException) {
-            probleme.setDetail(
-                    "Identifiants invalides ou accès bloqué : après plusieurs échecs, contactez un administrateur");
-        }
         return probleme;
     }
 
