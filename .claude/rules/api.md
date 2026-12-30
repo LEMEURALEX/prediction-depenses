@@ -15,7 +15,7 @@ paths:
 ## Validation
 - Annotations sur le record `*Request`.
 - Une règle portant sur plusieurs champs devient une contrainte de classe dont l'erreur est rattachée au bon champ avec `addPropertyNode` (ex. `CategorieCoherente`).
-- Chaque annotation porte un `message` explicite en français, sans valeur saisie par l'utilisateur.
+- Chaque annotation standard (`@NotNull`, `@Size`…) porte un `message` explicite en français ; une contrainte maison le définit par défaut. Jamais de valeur saisie par l'utilisateur dans un message.
 
 ## Logs
 - Jamais de valeur saisie par l'utilisateur (libellé, montant, dates, données financières) ni de message d'exception SQL uniquement les noms de champs.
