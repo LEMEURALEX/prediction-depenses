@@ -3,6 +3,7 @@ package com.github.lemeuralex.prediction_depenses.commun.internal;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.Set;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Copie d'une exception destinée aux logs : types, traces des appels et causes, sans aucun message.
@@ -12,20 +13,24 @@ import java.util.Set;
  */
 final class ExceptionSansMessage extends Throwable {
 
-    private ExceptionSansMessage(Throwable origine, Throwable cause) {
+    private ExceptionSansMessage(Throwable origine, @Nullable Throwable cause) {
         super(origine.getClass().getName(), cause, false, true);
         setStackTrace(origine.getStackTrace());
     }
 
     static ExceptionSansMessage from(Throwable origine) {
-        return copier(origine, Collections.newSetFromMap(new IdentityHashMap<>()));
+        Set<Throwable> dejaCopiees = Collections.newSetFromMap(new IdentityHashMap<>());
+        dejaCopiees.add(origine);
+        return new ExceptionSansMessage(origine, copierCause(origine, dejaCopiees));
     }
 
-    private static ExceptionSansMessage copier(Throwable origine, Set<Throwable> dejaCopiees) {
+    @Nullable
+    private static ExceptionSansMessage copierCause(Throwable origine, Set<Throwable> dejaCopiees) {
+        Throwable cause = origine.getCause();
         // Une chaîne de causes peut boucler
-        if (origine == null || !dejaCopiees.add(origine)) {
+        if (cause == null || !dejaCopiees.add(cause)) {
             return null;
         }
-        return new ExceptionSansMessage(origine, copier(origine.getCause(), dejaCopiees));
+        return new ExceptionSansMessage(cause, copierCause(cause, dejaCopiees));
     }
 }

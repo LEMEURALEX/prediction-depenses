@@ -4,11 +4,12 @@ import com.github.lemeuralex.prediction_depenses.mouvement.MouvementRequest;
 import com.github.lemeuralex.prediction_depenses.mouvement.Sens;
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
+import org.jspecify.annotations.Nullable;
 
 public class CategorieCoherenteValidator implements ConstraintValidator<CategorieCoherente, MouvementRequest> {
 
     @Override
-    public boolean isValid(MouvementRequest request, ConstraintValidatorContext context) {
+    public boolean isValid(@Nullable MouvementRequest request, ConstraintValidatorContext context) {
         // Sens absent : déjà signalé par @NotNull
         if (request == null || request.sens() == null) {
             return true;

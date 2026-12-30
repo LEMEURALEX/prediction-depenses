@@ -21,6 +21,8 @@
 		<java.version>25</java.version>
 		<spring-modulith.version>2.2.0</spring-modulith.version>
 		<spotless.version>3.12.0</spotless.version>
+		<errorprone.version>2.51.0</errorprone.version>
+		<nullaway.version>0.14.4</nullaway.version>
 	</properties>
 
 	<!-- Fixe la version des dépendances Spring Modulith, que Spring Boot ne gère pas -->
@@ -92,6 +94,11 @@
 			<artifactId>lombok</artifactId>
 			<scope>provided</scope>
 		</dependency>
+		<!-- Annotations @NullMarked et @Nullable -->
+		<dependency>
+			<groupId>org.jspecify</groupId>
+			<artifactId>jspecify</artifactId>
+		</dependency>
 
 		<!-- ==================== Tests ==================== -->
 		<!-- Socle commun : JUnit, AssertJ, Mockito -->
@@ -147,7 +154,7 @@
 
 	<build>
 		<plugins>
-			<!-- Compilation : active Lombok, qui doit être déclaré explicitement depuis Java 23 -->
+			<!-- Compilation : active Lombok, à déclarer explicitement depuis Java 23, et NullAway, exécuté par Error Prone (accès au compilateur ouvert dans .mvn/jvm.config) -->
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-compiler-plugin</artifactId>
@@ -157,8 +164,31 @@
 							<groupId>org.projectlombok</groupId>
 							<artifactId>lombok</artifactId>
 						</path>
+						<path>
+							<groupId>com.google.errorprone</groupId>
+							<artifactId>error_prone_core</artifactId>
+							<version>${errorprone.version}</version>
+						</path>
+						<path>
+							<groupId>com.uber.nullaway</groupId>
+							<artifactId>nullaway</artifactId>
+							<version>${nullaway.version}</version>
+						</path>
 					</annotationProcessorPaths>
 				</configuration>
+				<executions>
+					<!-- Code principal uniquement : les tests passent volontairement des null -->
+					<execution>
+						<id>default-compile</id>
+						<configuration>
+							<compilerArgs>
+								<arg>-XDcompilePolicy=simple</arg>
+								<arg>--should-stop=ifError=FLOW</arg>
+								<arg>-Xplugin:ErrorProne -XepDisableAllChecks -Xep:NullAway:ERROR -Xep:RequireExplicitNullMarking:ERROR -XepOpt:NullAway:OnlyNullMarked=true -XepOpt:NullAway:JSpecifyMode=true</arg>
+							</compilerArgs>
+						</configuration>
+					</execution>
+				</executions>
 			</plugin>
 			<!-- Lance l'application (spring-boot:run) et crée le jar exécutable (package) -->
 			<plugin>

@@ -9,6 +9,7 @@ import java.net.URI;
 import java.time.YearMonth;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -47,7 +48,7 @@ class MouvementController {
 
     @GetMapping
     public ResponseEntity<List<MouvementResponse>> getMouvements(
-            @RequestParam(required = false) @MoisValide YearMonth mois) {
+            @RequestParam(required = false) @Nullable @MoisValide YearMonth mois) {
         List<MouvementResponse> mouvements =
                 mois == null ? mouvementService.getAllMouvements() : mouvementService.findMouvementsByMois(mois);
         return ResponseEntity.ok(mouvements);

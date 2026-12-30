@@ -7,6 +7,7 @@ import java.util.Objects;
 import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
 import org.hibernate.exception.ConstraintViolationException;
+import org.jspecify.annotations.Nullable;
 import org.springframework.beans.TypeMismatchException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
@@ -29,7 +30,8 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 @RestControllerAdvice
 public class GestionnaireErreurs extends ResponseEntityExceptionHandler {
 
-    private record ErreurChamp(String champ, String message) {
+    private record ErreurChamp(
+            @Nullable String champ, @Nullable String message) {
 
         static ErreurChamp from(FieldError erreur) {
             return new ErreurChamp(erreur.getField(), erreur.getDefaultMessage());
@@ -81,6 +83,7 @@ public class GestionnaireErreurs extends ResponseEntityExceptionHandler {
     }
 
     @Override
+    @Nullable
     protected ResponseEntity<Object> handleMethodArgumentNotValid(
             MethodArgumentNotValidException exception, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         List<ErreurChamp> erreurs = exception.getBindingResult().getFieldErrors().stream()
@@ -98,6 +101,7 @@ public class GestionnaireErreurs extends ResponseEntityExceptionHandler {
 
     /** Contrainte non respectée sur un paramètre de controller, et non sur le corps de la requête. */
     @Override
+    @Nullable
     protected ResponseEntity<Object> handleHandlerMethodValidationException(
             HandlerMethodValidationException exception,
             HttpHeaders headers,
@@ -117,6 +121,7 @@ public class GestionnaireErreurs extends ResponseEntityExceptionHandler {
 
     /** Paramètre de requête obligatoire absent. */
     @Override
+    @Nullable
     protected ResponseEntity<Object> handleMissingServletRequestParameter(
             MissingServletRequestParameterException exception,
             HttpHeaders headers,
@@ -132,6 +137,7 @@ public class GestionnaireErreurs extends ResponseEntityExceptionHandler {
 
     /** Paramètre d'URL impossible à convertir dans le type attendu. */
     @Override
+    @Nullable
     protected ResponseEntity<Object> handleTypeMismatch(
             TypeMismatchException exception, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         ResponseEntity<Object> reponse = super.handleTypeMismatch(exception, headers, status, request);
@@ -146,6 +152,7 @@ public class GestionnaireErreurs extends ResponseEntityExceptionHandler {
     }
 
     /** Première cause du type demandé, ou null. */
+    @Nullable
     private static <T extends Throwable> T chercherCause(Throwable exception, Class<T> type) {
         for (Throwable cause = exception.getCause(); cause != null; cause = cause.getCause()) {
             if (type.isInstance(cause)) {

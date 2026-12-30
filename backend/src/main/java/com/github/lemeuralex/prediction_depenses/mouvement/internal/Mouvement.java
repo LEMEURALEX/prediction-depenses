@@ -14,6 +14,7 @@ import java.time.LocalDate;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.jspecify.annotations.Nullable;
 
 @Entity
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
@@ -21,6 +22,7 @@ import lombok.NoArgsConstructor;
 public class Mouvement {
 
     @Id
+    @Nullable
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
@@ -33,11 +35,14 @@ public class Mouvement {
     @Enumerated(EnumType.STRING)
     private Recurrence recurrence;
 
+    @Nullable
     @Enumerated(EnumType.STRING)
     private Categorie categorie;
 
     private LocalDate dateMouvement;
+
     /** Dernier jour d'application d'un mouvement fixe, inclus ; absente s'il court toujours. */
+    @Nullable
     private LocalDate dateFin;
 
     public Mouvement(
@@ -45,9 +50,9 @@ public class Mouvement {
             BigDecimal montant,
             Sens sens,
             Recurrence recurrence,
-            Categorie categorie,
+            @Nullable Categorie categorie,
             LocalDate dateMouvement,
-            LocalDate dateFin) {
+            @Nullable LocalDate dateFin) {
         this.libelle = libelle;
         this.montant = montant;
         this.sens = sens;
@@ -63,9 +68,9 @@ public class Mouvement {
             BigDecimal montant,
             Sens sens,
             Recurrence recurrence,
-            Categorie categorie,
+            @Nullable Categorie categorie,
             LocalDate dateMouvement,
-            LocalDate dateFin) {
+            @Nullable LocalDate dateFin) {
         this.libelle = libelle;
         this.montant = montant;
         this.sens = sens;
