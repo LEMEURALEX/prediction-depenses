@@ -8,7 +8,7 @@ Application de budget selon la règle 50/30/20 (besoins / envies / épargne).
 - Avant chaque commit : cd backend && ./mvnw spotless:apply.
 
 ## Stack
-Java 25, Spring Boot 4.2, Maven, PostgreSQL 18, Flyway, JUnit 5, AssertJ, Testcontainers.
+Java 25, Spring Boot 4.2, Maven, PostgreSQL 18, Flyway, JUnit 5, AssertJ, Testcontainers, JSpecify + NullAway.
 
 ## Architecture
 - Un paquet par fonctionnalité : `mouvement/`, `budget/`, `prediction/`, `commun/`.
@@ -23,6 +23,7 @@ Java 25, Spring Boot 4.2, Maven, PostgreSQL 18, Flyway, JUnit 5, AssertJ, Testco
 - DTO en records ; conversion via une méthode statique `from(entité)` dans le DTO.
 - Entités : constructeur sans argument `protected`, pas de `@Data`, pas de setters inutiles.
 - Injection par constructeur, champs `private final`.
+- Null : tout est non nul par défaut, `@Nullable` (JSpecify) signale les exceptions. Chaque paquet, `internal/` compris, a un `package-info.java` en `@NullMarked` ; NullAway le vérifie à la compilation du code principal.
 - Argent : `BigDecimal`, arrondi `HALF_EVEN`, jamais `double`.
 - Enums JPA : `@Enumerated(EnumType.STRING)`.
 - Nommage : verbes en anglais, vocabulaire métier en français (`createMouvement`, `updateMouvement`, `Mouvement.update(...)`). Les noms de tests sont des cas en français, sans article.
