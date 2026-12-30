@@ -154,7 +154,7 @@
 
 	<build>
 		<plugins>
-			<!-- Compilation : active Lombok, à déclarer explicitement depuis Java 23, et NullAway, exécuté par Error Prone -->
+			<!-- Compilation : active Lombok, à déclarer explicitement depuis Java 23, et NullAway, exécuté par Error Prone (accès au compilateur ouvert dans .mvn/jvm.config) -->
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-compiler-plugin</artifactId>
@@ -184,7 +184,7 @@
 							<compilerArgs>
 								<arg>-XDcompilePolicy=simple</arg>
 								<arg>--should-stop=ifError=FLOW</arg>
-								<arg>-Xplugin:ErrorProne -XepDisableAllChecks -Xep:NullAway:ERROR -XepOpt:NullAway:OnlyNullMarked=true -XepOpt:NullAway:JSpecifyMode=true</arg>
+								<arg>-Xplugin:ErrorProne -XepDisableAllChecks -Xep:NullAway:ERROR -Xep:RequireExplicitNullMarking:ERROR -XepOpt:NullAway:OnlyNullMarked=true -XepOpt:NullAway:JSpecifyMode=true</arg>
 							</compilerArgs>
 						</configuration>
 					</execution>
