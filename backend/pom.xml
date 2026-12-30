@@ -240,6 +240,7 @@
 						<param>com.github.lemeuralex.prediction_depenses.*.Calcul*Test</param>
 						<param>com.github.lemeuralex.prediction_depenses.*ValidatorTest</param>
 						<param>com.github.lemeuralex.prediction_depenses.*.MouvementRequestTest</param>
+						<param>com.github.lemeuralex.prediction_depenses.*.UtilisateurRequestTest</param>
 					</targetTests>
 				</configuration>
 			</plugin>
