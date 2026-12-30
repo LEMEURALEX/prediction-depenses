@@ -44,6 +44,7 @@ import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -179,6 +180,21 @@ class MouvementControllerTest {
                                   "dateMouvement": "2026-12-05"
                                 }
                                 """, "montant");
+            }
+
+            @Test
+            void montant_negatif_avec_langue_anglaise() throws Exception {
+                mockMvc.perform(post("/api/mouvements")
+                                .header(HttpHeaders.ACCEPT_LANGUAGE, "en")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(CORPS_VALIDE.replace("700.00", "-700.00")))
+                        .andExpect(status().isBadRequest())
+                        .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                        .andExpect(jsonPath("$.erreurs.length()").value(1))
+                        .andExpect(jsonPath("$.erreurs[0].champ").value("montant"))
+                        .andExpect(jsonPath("$.erreurs[0].message").value("le montant doit être supérieur à 0"));
+
+                verifyNoInteractions(mouvementService);
             }
 
             @Test

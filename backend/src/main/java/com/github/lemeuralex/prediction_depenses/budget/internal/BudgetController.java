@@ -30,7 +30,10 @@ class BudgetController {
     @GetMapping("/historique")
     public ResponseEntity<List<BudgetMensuel>> getHistorique(
             @RequestParam @MoisValide YearMonth jusqua,
-            @RequestParam(defaultValue = "6") @Min(1) @Max(24) int nombreMois) {
+            @RequestParam(defaultValue = "6")
+                    @Min(value = 1, message = "le nombre de mois doit être supérieur ou égal à {value}")
+                    @Max(value = 24, message = "le nombre de mois doit être inférieur ou égal à {value}")
+                    int nombreMois) {
         return ResponseEntity.ok(budgetService.getHistorique(jusqua, nombreMois));
     }
 }

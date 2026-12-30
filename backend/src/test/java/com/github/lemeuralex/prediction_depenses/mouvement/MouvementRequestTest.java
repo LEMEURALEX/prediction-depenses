@@ -1,7 +1,9 @@
 package com.github.lemeuralex.prediction_depenses.mouvement;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
+import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import jakarta.validation.ValidatorFactory;
@@ -51,6 +53,17 @@ class MouvementRequestTest {
         }
 
         @Test
+        void montant_minimal() {
+            assertThat(champsEnErreur(depense("Loyer", new BigDecimal("0.01")))).isEmpty();
+        }
+
+        @Test
+        void montant_a_dix_chiffres_avant_virgule() {
+            assertThat(champsEnErreur(depense("Loyer", new BigDecimal("9999999999.99"))))
+                    .isEmpty();
+        }
+
+        @Test
         void fixe_avec_date_fin() {
             assertThat(champsEnErreur(avecDateFin(Recurrence.FIXE, DATE, LocalDate.of(2027, 6, 30))))
                     .isEmpty();
@@ -67,52 +80,65 @@ class MouvementRequestTest {
 
         @Test
         void libelle_absent() {
-            assertThat(champsEnErreur(depense(null, MONTANT))).containsExactly("libelle");
+            verifierRefus(depense(null, MONTANT), "libelle", "le libellé est obligatoire");
         }
 
         @Test
         void libelle_compose_uniquement_d_espaces() {
-            assertThat(champsEnErreur(depense("   ", MONTANT))).containsExactly("libelle");
+            verifierRefus(depense("   ", MONTANT), "libelle", "le libellé est obligatoire");
         }
 
         @Test
         void libelle_de_plus_de_255_caracteres() {
-            assertThat(champsEnErreur(depense("a".repeat(256), MONTANT))).containsExactly("libelle");
+            verifierRefus(
+                    depense("a".repeat(256), MONTANT), "libelle", "le libellé ne doit pas dépasser 255 caractères");
         }
 
         @Test
         void montant_absent() {
-            assertThat(champsEnErreur(depense("Loyer", null))).containsExactly("montant");
+            verifierRefus(depense("Loyer", null), "montant", "le montant est obligatoire");
         }
 
         @Test
         void montant_a_zero() {
-            assertThat(champsEnErreur(depense("Loyer", BigDecimal.ZERO))).containsExactly("montant");
+            verifierRefus(depense("Loyer", BigDecimal.ZERO), "montant", "le montant doit être supérieur à 0");
+        }
+
+        @Test
+        void montant_negatif() {
+            verifierRefus(depense("Loyer", new BigDecimal("-650.00")), "montant", "le montant doit être supérieur à 0");
+        }
+
+        @Test
+        void montant_a_onze_chiffres_avant_virgule() {
+            verifierRefus(
+                    depense("Loyer", new BigDecimal("10000000000.00")),
+                    "montant",
+                    "le montant doit avoir au plus 10 chiffres avant la virgule et 2 après");
         }
 
         @Test
         void montant_a_trois_decimales() {
-            assertThat(champsEnErreur(depense("Loyer", new BigDecimal("650.001"))))
-                    .containsExactly("montant");
+            verifierRefus(
+                    depense("Loyer", new BigDecimal("650.001")),
+                    "montant",
+                    "le montant doit avoir au plus 10 chiffres avant la virgule et 2 après");
         }
 
         @Test
         void sens_absent_sans_erreur_sur_categorie() {
-            assertThat(champsEnErreur(mouvement(null, Categorie.BESOIN))).containsExactly("sens");
+            verifierRefus(mouvement(null, Categorie.BESOIN), "sens", "le sens est obligatoire");
         }
 
         @Test
         void recurrence_absente() {
-            assertThat(champsEnErreur(
-                            new MouvementRequest("Loyer", MONTANT, Sens.DEPENSE, null, Categorie.BESOIN, DATE, null)))
-                    .containsExactly("recurrence");
+            verifierRefus(avecDateFin(null, DATE, null), "recurrence", "la récurrence est obligatoire");
         }
 
         @Test
         void date_absente() {
-            assertThat(champsEnErreur(new MouvementRequest(
-                            "Loyer", MONTANT, Sens.DEPENSE, Recurrence.FIXE, Categorie.BESOIN, null, null)))
-                    .containsExactly("dateMouvement");
+            verifierRefus(
+                    avecDateFin(Recurrence.FIXE, null, null), "dateMouvement", "la date du mouvement est obligatoire");
         }
 
         @Test
@@ -168,6 +194,12 @@ class MouvementRequestTest {
     private MouvementRequest avecDateFin(Recurrence recurrence, LocalDate dateMouvement, LocalDate dateFin) {
         return new MouvementRequest(
                 "Loyer", MONTANT, Sens.DEPENSE, recurrence, Categorie.BESOIN, dateMouvement, dateFin);
+    }
+
+    private void verifierRefus(MouvementRequest request, String champ, String message) {
+        assertThat(validator.validate(request))
+                .extracting(violation -> violation.getPropertyPath().toString(), ConstraintViolation::getMessage)
+                .containsExactly(tuple(champ, message));
     }
 
     private List<String> champsEnErreur(MouvementRequest request) {
