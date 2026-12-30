@@ -57,7 +57,7 @@ class EssaisMotDePasseTest {
         // Compteurs partagés avec les autres classes de test, comme la base
         limiteEssais.reinitialiser(ALICE);
         limiteEssais.reinitialiser(INCONNU);
-        utilisateurRepository.deleteAll();
+        utilisateurRepository.findByEmail(ALICE).ifPresent(utilisateurRepository::delete);
     }
 
     @Nested
