@@ -10,7 +10,6 @@ import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
-import org.springframework.security.config.annotation.web.configurers.CsrfConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationProvider;
@@ -18,6 +17,7 @@ import org.springframework.security.oauth2.server.resource.web.authentication.Be
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandler;
+import org.springframework.security.web.authentication.session.NullAuthenticatedSessionStrategy;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.util.matcher.OrRequestMatcher;
 import org.springframework.security.web.util.matcher.RequestMatcher;
@@ -38,8 +38,8 @@ class ConfigurationSecurite {
             HttpSecurity http,
             JwtDecoder jwtDecoder,
             @Qualifier("handlerExceptionResolver") HandlerExceptionResolver resolveurErreurs) {
-        // Les filtres s'exécutent avant les controllers : sans ce relais, leurs erreurs échapperaient à
-        // GestionnaireErreurs
+        // Les filtres s'exécutent avant les controllers : sans ce relais, GestionnaireErreurs ne verrait pas leurs
+        // erreurs
         AuthenticationEntryPoint nonAuthentifie =
                 (request, response, exception) -> resolveurErreurs.resolveException(request, response, null, exception);
         AccessDeniedHandler accesRefuse =
@@ -50,7 +50,9 @@ class ConfigurationSecurite {
                         .anyRequest()
                         .authenticated())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .csrf(CsrfConfigurer::spa)
+                // En STATELESS, Spring renouvellerait le jeton CSRF à chaque requête authentifiée : une écriture lancée
+                // en parallèle d'une autre requête serait refusée
+                .csrf(csrf -> csrf.spa().sessionAuthenticationStrategy(new NullAuthenticatedSessionStrategy()))
                 .logout(AbstractHttpConfigurer::disable)
                 .exceptionHandling(erreurs ->
                         erreurs.authenticationEntryPoint(nonAuthentifie).accessDeniedHandler(accesRefuse))

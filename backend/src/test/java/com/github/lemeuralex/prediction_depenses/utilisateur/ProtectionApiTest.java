@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -95,6 +96,14 @@ class ProtectionApiTest {
                     .andExpect(status().isCreated());
 
             assertThat(mouvementRepository.count()).isEqualTo(1);
+        }
+
+        @Test
+        void lecture_avec_jeton_valide_sans_renouveler_jeton_csrf() throws Exception {
+            // Un renouvellement ferait échouer les écritures lancées en parallèle d'une lecture
+            mockMvc.perform(get("/api/mouvements").cookie(jetonValide()).with(jetonCsrf(mockMvc)))
+                    .andExpect(status().isOk())
+                    .andExpect(cookie().doesNotExist("XSRF-TOKEN"));
         }
 
         @Test
