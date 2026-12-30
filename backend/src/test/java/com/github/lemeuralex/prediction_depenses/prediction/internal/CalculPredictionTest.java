@@ -1,4 +1,4 @@
-package com.github.lemeuralex.prediction_depenses.prediction;
+package com.github.lemeuralex.prediction_depenses.prediction.internal;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -15,6 +15,8 @@ import com.github.lemeuralex.prediction_depenses.mouvement.Categorie;
 import com.github.lemeuralex.prediction_depenses.mouvement.MouvementResponse;
 import com.github.lemeuralex.prediction_depenses.mouvement.Recurrence;
 import com.github.lemeuralex.prediction_depenses.mouvement.Sens;
+import com.github.lemeuralex.prediction_depenses.prediction.MoyenneGlissante;
+import com.github.lemeuralex.prediction_depenses.prediction.Tendance;
 
 class CalculPredictionTest {
 
