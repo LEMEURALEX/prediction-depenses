@@ -237,6 +237,15 @@ class MouvementControllerTest {
                 verify(mouvementService, never()).getAllMouvements();
             }
 
+            @ParameterizedTest
+            @ValueSource(strings = { "2000-01", "2100-12" })
+            void mois_limite(String mois) throws Exception {
+                mockMvc.perform(get("/api/mouvements").param("mois", mois))
+                        .andExpect(status().isOk());
+
+                verify(mouvementService).findMouvementsByMois(YearMonth.parse(mois));
+            }
+
             @Test
             void mois_non_precise() throws Exception {
                 given(mouvementService.getAllMouvements()).willReturn(List.of(LOYER));
@@ -252,6 +261,19 @@ class MouvementControllerTest {
 
         @Nested
         class Refuse {
+
+            @ParameterizedTest
+            @ValueSource(strings = { "1999-12", "2101-01", "+999999999-01" })
+            void mois_hors_plage(String mois) throws Exception {
+                mockMvc.perform(get("/api/mouvements").param("mois", mois))
+                        .andExpect(status().isBadRequest())
+                        .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                        .andExpect(jsonPath("$.erreurs.length()").value(1))
+                        .andExpect(jsonPath("$.erreurs[0].champ").value("mois"))
+                        .andExpect(jsonPath("$.erreurs[0].message").isNotEmpty());
+
+                verifyNoInteractions(mouvementService);
+            }
 
             @ParameterizedTest
             // " 999999999-01" : dans une query string, un + non encodé est décodé en espace

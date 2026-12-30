@@ -1,6 +1,7 @@
 package com.github.lemeuralex.prediction_depenses.budget.internal;
 
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -62,10 +63,32 @@ class BudgetControllerTest {
                             }
                             """, JsonCompareMode.STRICT));
         }
+
+        @ParameterizedTest
+        @ValueSource(strings = { "2000-01", "2100-12" })
+        void mois_limite(String mois) throws Exception {
+            mockMvc.perform(get("/api/budget/{mois}", mois))
+                    .andExpect(status().isOk());
+
+            verify(budgetService).getBudgetMensuel(YearMonth.parse(mois));
+        }
     }
 
     @Nested
     class Refuse {
+
+        @ParameterizedTest
+        @ValueSource(strings = { "1999-12", "2101-01", "+999999999-01" })
+        void mois_hors_plage(String mois) throws Exception {
+            mockMvc.perform(get("/api/budget/{mois}", mois))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                    .andExpect(jsonPath("$.erreurs.length()").value(1))
+                    .andExpect(jsonPath("$.erreurs[0].champ").value("mois"))
+                    .andExpect(jsonPath("$.erreurs[0].message").isNotEmpty());
+
+            verifyNoInteractions(budgetService);
+        }
 
         @ParameterizedTest
         @ValueSource(strings = { "2026-13", "abc" })
