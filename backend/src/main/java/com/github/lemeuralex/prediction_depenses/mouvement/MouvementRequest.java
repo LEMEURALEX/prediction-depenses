@@ -15,13 +15,23 @@ import java.time.LocalDate;
 @DateFinReserveeAuFixe
 @DateFinNonAnterieure
 public record MouvementRequest(
-        @NotBlank @Size(max = 255) String libelle,
+        @NotBlank(message = "le libellé est obligatoire")
+        @Size(max = 255, message = "le libellé ne doit pas dépasser {max} caractères")
+        String libelle,
 
-        @NotNull @Positive @Digits(integer = 10, fraction = 2)
+        @NotNull(message = "le montant est obligatoire")
+        @Positive(message = "le montant doit être supérieur à 0")
+        @Digits(
+                integer = 10,
+                fraction = 2,
+                message = "le montant doit avoir au plus {integer} chiffres avant la virgule et {fraction} après")
         BigDecimal montant,
 
-        @NotNull Sens sens,
-        @NotNull Recurrence recurrence,
+        @NotNull(message = "le sens est obligatoire") Sens sens,
+        @NotNull(message = "la récurrence est obligatoire") Recurrence recurrence,
         Categorie categorie,
-        @NotNull LocalDate dateMouvement,
+
+        @NotNull(message = "la date du mouvement est obligatoire")
+        LocalDate dateMouvement,
+
         LocalDate dateFin) {}
