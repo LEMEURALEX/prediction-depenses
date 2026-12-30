@@ -254,11 +254,15 @@ class MouvementControllerTest {
         class Refuse {
 
             @ParameterizedTest
-            @ValueSource(strings = { "2026-13", "abc" })
+            // " 999999999-01" : dans une query string, un + non encodé est décodé en espace
+            @ValueSource(strings = { "2026-13", "abc", " 999999999-01" })
             void mois_invalide(String mois) throws Exception {
                 mockMvc.perform(get("/api/mouvements").param("mois", mois))
                         .andExpect(status().isBadRequest())
-                        .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
+                        .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                        .andExpect(jsonPath("$.erreurs.length()").value(1))
+                        .andExpect(jsonPath("$.erreurs[0].champ").value("mois"))
+                        .andExpect(jsonPath("$.erreurs[0].message").value("valeur illisible"));
 
                 verifyNoInteractions(mouvementService);
             }
@@ -274,7 +278,10 @@ class MouvementControllerTest {
             void id_non_numerique() throws Exception {
                 mockMvc.perform(get("/api/mouvements/abc"))
                         .andExpect(status().isBadRequest())
-                        .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
+                        .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                        .andExpect(jsonPath("$.erreurs.length()").value(1))
+                        .andExpect(jsonPath("$.erreurs[0].champ").value("id"))
+                        .andExpect(jsonPath("$.erreurs[0].message").value("valeur illisible"));
             }
 
             @Test

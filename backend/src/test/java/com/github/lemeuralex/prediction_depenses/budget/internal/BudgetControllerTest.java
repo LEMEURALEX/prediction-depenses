@@ -4,6 +4,7 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.math.BigDecimal;
@@ -71,7 +72,10 @@ class BudgetControllerTest {
         void mois_invalide(String mois) throws Exception {
             mockMvc.perform(get("/api/budget/{mois}", mois))
                     .andExpect(status().isBadRequest())
-                    .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
+                    .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                    .andExpect(jsonPath("$.erreurs.length()").value(1))
+                    .andExpect(jsonPath("$.erreurs[0].champ").value("mois"))
+                    .andExpect(jsonPath("$.erreurs[0].message").value("valeur illisible"));
 
             verifyNoInteractions(budgetService);
         }

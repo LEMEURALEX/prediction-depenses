@@ -2,6 +2,7 @@ package com.github.lemeuralex.prediction_depenses.commun.internal;
 
 import java.util.List;
 
+import org.springframework.beans.TypeMismatchException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -12,6 +13,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 import com.github.lemeuralex.prediction_depenses.commun.RessourceIntrouvableException;
@@ -61,5 +63,19 @@ public class GestionnaireErreurs extends ResponseEntityExceptionHandler {
         ProblemDetail probleme = exception.getBody();
         probleme.setProperty("erreurs", erreurs);
         return handleExceptionInternal(exception, probleme, headers, status, request);
+    }
+
+    /** Paramètre d'URL impossible à convertir dans le type attendu. */
+    @Override
+    protected ResponseEntity<Object> handleTypeMismatch(TypeMismatchException exception,
+            HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        ResponseEntity<Object> reponse = super.handleTypeMismatch(exception, headers, status, request);
+
+        if (exception instanceof MethodArgumentTypeMismatchException parametre
+                && reponse != null && reponse.getBody() instanceof ProblemDetail probleme) {
+            log.debug("Requête invalide, paramètre illisible : {}", parametre.getName());
+            probleme.setProperty("erreurs", List.of(new ErreurChamp(parametre.getName(), "valeur illisible")));
+        }
+        return reponse;
     }
 }
