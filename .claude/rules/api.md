@@ -18,7 +18,7 @@ paths:
 - Chaque annotation standard (`@NotNull`, `@Size`…) porte un `message` explicite en français ; une contrainte maison le définit par défaut. Jamais de valeur saisie par l'utilisateur dans un message.
 
 ## Logs
-- Jamais de valeur saisie par l'utilisateur (libellé, montant, dates, données financières) ni de message d'exception SQL uniquement les noms de champs.
+- Jamais de valeur saisie par l'utilisateur (libellé, montant, dates, données financières) ni de message d'exception SQL : uniquement les noms de champs.
 - Erreur inattendue : logger le type et la trace des appels, jamais le message de l'exception ni de ses causes (`ExceptionSansMessage`).
 - Les noms de champs et les identifiants techniques sont autorisés.
 
