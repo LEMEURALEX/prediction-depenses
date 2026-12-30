@@ -118,6 +118,7 @@ class EssaisMotDePasseTest {
     private String verifierTropDeTentatives(ResultActions reponse) throws Exception {
         var resultat = reponse.andExpect(status().isTooManyRequests())
                 .andExpect(jsonPath("$.title").value("Trop de tentatives"))
+                .andExpect(jsonPath("$.detail").value("Réessayez plus tard ou contactez un administrateur"))
                 .andExpect(cookie().doesNotExist("JETON"))
                 .andReturn()
                 .getResponse();

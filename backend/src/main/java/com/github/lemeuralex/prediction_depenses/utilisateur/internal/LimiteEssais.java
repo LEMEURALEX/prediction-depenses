@@ -10,6 +10,9 @@ import java.util.Map;
 /**
  * Limite les essais de mot de passe par email, inscrit ou non : une différence révélerait les emails inscrits.
  *
+ * <p>Sans distinction d'adresse IP : qui connaît un email peut donc bloquer ce compte, pendant {@link #DUREE} au plus à
+ * chaque fois. Compromis accepté.
+ *
  * <p>En mémoire : les compteurs sont propres à une instance de l'application et perdus à son arrêt.
  */
 public class LimiteEssais {
@@ -17,7 +20,7 @@ public class LimiteEssais {
     static final int ESSAIS_MAX = 5;
     static final Duration DUREE = Duration.ofMinutes(15);
 
-    /** Borne la mémoire utilisée si des emails sont essayés en masse. */
+    /** Borne la mémoire utilisée si des emails sont essayés en masse : au-delà, le plus ancien est oublié, même bloqué. */
     static final int EMAILS_MAX = 10_000;
 
     private record Essais(int nombre, Instant fin) {}

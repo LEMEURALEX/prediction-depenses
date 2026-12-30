@@ -96,7 +96,8 @@ public class GestionnaireErreurs extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler
     ResponseEntity<ProblemDetail> gererTropDeTentatives(TropDeTentativesException exception) {
-        ProblemDetail probleme = ProblemDetail.forStatus(HttpStatus.TOO_MANY_REQUESTS);
+        ProblemDetail probleme = ProblemDetail.forStatusAndDetail(
+                HttpStatus.TOO_MANY_REQUESTS, "Réessayez plus tard ou contactez un administrateur");
         probleme.setTitle("Trop de tentatives");
         // Arrondi à la seconde supérieure : réessayer après ce délai doit fonctionner
         long secondes = exception.getAttente().plusSeconds(1).minusNanos(1).toSeconds();
