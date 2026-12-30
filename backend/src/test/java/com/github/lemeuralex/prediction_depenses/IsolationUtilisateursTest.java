@@ -106,6 +106,13 @@ class IsolationUtilisateursTest {
         class Accepte {
 
             @Test
+            void mouvement_par_id() throws Exception {
+                envoyer(idAlice, get("/api/mouvements/{id}", idRestaurantAlice))
+                        .andExpect(status().isOk())
+                        .andExpect(jsonPath("$.libelle").value("restaurant Alice"));
+            }
+
+            @Test
             void liste_complete() throws Exception {
                 envoyer(idAlice, get("/api/mouvements"))
                         .andExpect(status().isOk())
@@ -204,6 +211,20 @@ class IsolationUtilisateursTest {
 
     @Nested
     class Delete {
+
+        @Nested
+        class Accepte {
+
+            @Test
+            void mouvement_par_id() throws Exception {
+                envoyer(idAlice, delete("/api/mouvements/{id}", idRestaurantAlice))
+                        .andExpect(status().isNoContent());
+
+                assertThat(mouvementRepository.findAll())
+                        .extracting(Mouvement::getLibelle)
+                        .containsExactlyInAnyOrder("salaire Alice", "salaire Bob", "restaurant Bob");
+            }
+        }
 
         @Nested
         class Refuse {
