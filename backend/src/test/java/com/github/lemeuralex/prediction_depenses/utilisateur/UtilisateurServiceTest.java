@@ -7,13 +7,18 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.startsWith;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 
+import com.github.lemeuralex.prediction_depenses.commun.TropDeTentativesException;
+import com.github.lemeuralex.prediction_depenses.utilisateur.internal.LimiteEssais;
 import com.github.lemeuralex.prediction_depenses.utilisateur.internal.Utilisateur;
 import com.github.lemeuralex.prediction_depenses.utilisateur.internal.UtilisateurRepository;
+import java.time.Clock;
+import java.time.Duration;
 import java.util.Optional;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Nested;
@@ -39,7 +44,8 @@ class UtilisateurServiceTest {
     private final UtilisateurRepository repository = mock(UtilisateurRepository.class);
     // Coût minimal : l'empreinte reste réelle, sans ralentir le test
     private final PasswordEncoder passwordEncoder = spy(new BCryptPasswordEncoder(4));
-    private final UtilisateurService service = new UtilisateurService(repository, passwordEncoder);
+    private final LimiteEssais limiteEssais = spy(new LimiteEssais(Clock.systemUTC()));
+    private final UtilisateurService service = new UtilisateurService(repository, passwordEncoder, limiteEssais);
 
     @AfterEach
     void viderContexte() {
@@ -123,6 +129,17 @@ class UtilisateurServiceTest {
 
                 // Sans cette comparaison, une réponse plus rapide révélerait que l'email est inconnu
                 verify(passwordEncoder).matches(eq(MOT_DE_PASSE), startsWith("$2a$"));
+            }
+
+            @Test
+            void limite_atteinte_sans_verifier_mot_de_passe() {
+                willThrow(new TropDeTentativesException(Duration.ofMinutes(15)))
+                        .given(limiteEssais)
+                        .enregistrerEssai(EMAIL);
+
+                assertThatThrownBy(() -> service.authentifier(new ConnexionRequest(EMAIL, MOT_DE_PASSE)))
+                        .isInstanceOf(TropDeTentativesException.class);
+                verify(passwordEncoder, never()).matches(any(), any());
             }
 
             @Test

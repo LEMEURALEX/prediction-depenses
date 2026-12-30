@@ -1,6 +1,7 @@
 package com.github.lemeuralex.prediction_depenses.commun.internal;
 
 import com.github.lemeuralex.prediction_depenses.commun.RessourceIntrouvableException;
+import com.github.lemeuralex.prediction_depenses.commun.TropDeTentativesException;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.Objects;
@@ -91,6 +92,17 @@ public class GestionnaireErreurs extends ResponseEntityExceptionHandler {
         ProblemDetail probleme = ProblemDetail.forStatus(HttpStatus.FORBIDDEN);
         probleme.setTitle("Accès refusé");
         return probleme;
+    }
+
+    @ExceptionHandler
+    ResponseEntity<ProblemDetail> gererTropDeTentatives(TropDeTentativesException exception) {
+        ProblemDetail probleme = ProblemDetail.forStatus(HttpStatus.TOO_MANY_REQUESTS);
+        probleme.setTitle("Trop de tentatives");
+        // Arrondi à la seconde supérieure : réessayer après ce délai doit fonctionner
+        long secondes = exception.getAttente().plusSeconds(1).minusNanos(1).toSeconds();
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header(HttpHeaders.RETRY_AFTER, Long.toString(secondes))
+                .body(probleme);
     }
 
     @ExceptionHandler

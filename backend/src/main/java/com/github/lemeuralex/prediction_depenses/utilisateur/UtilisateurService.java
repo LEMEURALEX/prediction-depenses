@@ -1,5 +1,6 @@
 package com.github.lemeuralex.prediction_depenses.utilisateur;
 
+import com.github.lemeuralex.prediction_depenses.utilisateur.internal.LimiteEssais;
 import com.github.lemeuralex.prediction_depenses.utilisateur.internal.Utilisateur;
 import com.github.lemeuralex.prediction_depenses.utilisateur.internal.UtilisateurRepository;
 import java.util.Objects;
@@ -17,13 +18,16 @@ public class UtilisateurService {
 
     private final UtilisateurRepository utilisateurRepository;
     private final PasswordEncoder passwordEncoder;
+    private final LimiteEssais limiteEssais;
 
     /** Comparée au mot de passe saisi quand l'email est inconnu. */
     private final String empreinteFactice;
 
-    public UtilisateurService(UtilisateurRepository utilisateurRepository, PasswordEncoder passwordEncoder) {
+    public UtilisateurService(
+            UtilisateurRepository utilisateurRepository, PasswordEncoder passwordEncoder, LimiteEssais limiteEssais) {
         this.utilisateurRepository = utilisateurRepository;
         this.passwordEncoder = passwordEncoder;
+        this.limiteEssais = limiteEssais;
         this.empreinteFactice = calculerEmpreinte("mot de passe factice");
     }
 
@@ -45,6 +49,8 @@ public class UtilisateurService {
      */
     @Transactional(readOnly = true)
     public Long authentifier(ConnexionRequest request) {
+        limiteEssais.enregistrerEssai(request.email());
+
         Utilisateur utilisateur =
                 utilisateurRepository.findByEmail(request.email()).orElse(null);
         String empreinte = utilisateur == null ? empreinteFactice : utilisateur.getMotDePasse();
@@ -53,6 +59,7 @@ public class UtilisateurService {
         if (utilisateur == null || !motDePasseCorrect) {
             throw new BadCredentialsException("Identifiants invalides");
         }
+        limiteEssais.reinitialiser(request.email());
         // Utilisateur lu en base : son id est toujours renseigné
         return Objects.requireNonNull(utilisateur.getId());
     }
@@ -83,11 +90,16 @@ public class UtilisateurService {
     @Transactional
     public void deleteUtilisateurConnecte(SuppressionCompteRequest request) {
         Long id = getIdUtilisateurConnecte();
+        Utilisateur utilisateur = getUtilisateur(id);
 
-        if (!passwordEncoder.matches(request.motDePasse(), getUtilisateur(id).getMotDePasse())) {
+        // Compteur commun avec la connexion : même mot de passe à protéger
+        limiteEssais.enregistrerEssai(utilisateur.getEmail());
+        if (!passwordEncoder.matches(request.motDePasse(), utilisateur.getMotDePasse())) {
             // Même réponse que tout autre accès refusé : la cause n'est pas révélée
             throw new AccessDeniedException("Mot de passe incorrect");
         }
+        limiteEssais.reinitialiser(utilisateur.getEmail());
+
         if (utilisateurRepository.deleteUtilisateurById(id) == 0) {
             throw compteAbsent();
         }
