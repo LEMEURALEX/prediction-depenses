@@ -9,6 +9,8 @@ import java.util.stream.Stream;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.github.lemeuralex.prediction_depenses.budget.BudgetMensuel;
+import com.github.lemeuralex.prediction_depenses.budget.BudgetService;
 import com.github.lemeuralex.prediction_depenses.mouvement.MouvementResponse;
 import com.github.lemeuralex.prediction_depenses.mouvement.MouvementService;
 
@@ -19,6 +21,7 @@ import lombok.RequiredArgsConstructor;
 public class PredictionService {
 
     private final MouvementService mouvementService;
+    private final BudgetService budgetService;
 
     @Transactional(readOnly = true)
     public Prediction getPrediction(YearMonth mois) {
@@ -28,6 +31,8 @@ public class PredictionService {
                 .limit(CalculPrediction.MOIS_HISTORIQUE + 1L)
                 .collect(Collectors.toMap(m -> m, mouvementService::findMouvementsByMois));
 
-        return CalculPrediction.calculatePrediction(mois, mouvementsParMois);
+        Prevision prevision = CalculPrediction.calculatePrevision(mois, mouvementsParMois);
+        BudgetMensuel budget = budgetService.calculateBudgetMensuel(mois, prevision.mouvementsPrevus());
+        return new Prediction(budget, prevision.tendance());
     }
 }

@@ -13,7 +13,7 @@ import lombok.RequiredArgsConstructor;
 @RestController
 @RequestMapping("/api/prediction")
 @RequiredArgsConstructor
-public class PredictionController {
+class PredictionController {
 
     private final PredictionService predictionService;
 

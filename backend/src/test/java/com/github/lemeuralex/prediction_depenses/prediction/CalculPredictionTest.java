@@ -11,8 +11,6 @@ import java.util.Map;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-import com.github.lemeuralex.prediction_depenses.budget.BudgetMensuel;
-import com.github.lemeuralex.prediction_depenses.budget.Repartition;
 import com.github.lemeuralex.prediction_depenses.mouvement.Categorie;
 import com.github.lemeuralex.prediction_depenses.mouvement.MouvementResponse;
 import com.github.lemeuralex.prediction_depenses.mouvement.Recurrence;
@@ -35,17 +33,16 @@ class CalculPredictionTest {
 
         @Test
         void fixes_sans_ponctuel() {
-            Prediction prediction = calculate(Map.of(
+            Prevision prevision = calculate(Map.of(
                     JANVIER, List.of(salaire("2000"), fixe("650", Categorie.BESOIN))));
 
-            assertThat(prediction.budget()).isEqualTo(new BudgetMensuel(
-                    JANVIER,
-                    new BigDecimal("2000.00"),
-                    repartition("1000.00", "600.00", "400.00"),
-                    repartition("650.00", "0.00", "0.00"),
-                    repartition("350.00", "600.00", "400.00"),
-                    new BigDecimal("1350.00")));
-            assertThat(prediction.tendance()).containsExactly(
+            assertThat(prevision.mouvementsPrevus()).containsExactly(
+                    salaire("2000"),
+                    fixe("650", Categorie.BESOIN),
+                    prevu("0.00", Categorie.BESOIN),
+                    prevu("0.00", Categorie.ENVIE),
+                    prevu("0.00", Categorie.EPARGNE));
+            assertThat(prevision.tendance()).containsExactly(
                     tendance(Categorie.BESOIN, "0.00", "0.00", "0.00", "0.00"),
                     tendance(Categorie.ENVIE, "0.00", "0.00", "0.00", "0.00"),
                     tendance(Categorie.EPARGNE, "0.00", "0.00", "0.00", "0.00"));
@@ -53,20 +50,26 @@ class CalculPredictionTest {
 
         @Test
         void restaurants_90_60_30() {
-            Prediction prediction = calculate(Map.of(
+            Prevision prevision = calculate(Map.of(
                     OCTOBRE, List.of(ponctuel("90", Categorie.ENVIE)),
                     NOVEMBRE, List.of(ponctuel("60", Categorie.ENVIE)),
                     DECEMBRE, List.of(ponctuel("30", Categorie.ENVIE))));
 
-            assertThat(prediction.budget().reel()).isEqualTo(repartition("0.00", "60.00", "0.00"));
+            assertThat(prevision.mouvementsPrevus()).containsExactly(
+                    prevu("0.00", Categorie.BESOIN),
+                    prevu("60.00", Categorie.ENVIE),
+                    prevu("0.00", Categorie.EPARGNE));
         }
 
         @Test
         void ponctuel_100_sur_un_seul_mois() {
-            Prediction prediction = calculate(Map.of(
+            Prevision prevision = calculate(Map.of(
                     NOVEMBRE, List.of(ponctuel("100", Categorie.BESOIN))));
 
-            assertThat(prediction.budget().reel()).isEqualTo(repartition("33.33", "0.00", "0.00"));
+            assertThat(prevision.mouvementsPrevus()).containsExactly(
+                    prevu("33.33", Categorie.BESOIN),
+                    prevu("0.00", Categorie.ENVIE),
+                    prevu("0.00", Categorie.EPARGNE));
         }
 
         @Test
@@ -75,55 +78,68 @@ class CalculPredictionTest {
                     Recurrence.FIXE, Categorie.ENVIE, LocalDate.of(2026, 1, 1), LocalDate.of(2026, 12, 31));
 
             // Absent de janvier : exclu par la recherche par mois, testée dans MouvementsDuMoisTest
-            Prediction prediction = calculate(Map.of(
+            Prevision prevision = calculate(Map.of(
                     DECEMBRE, List.of(termine, fixe("650", Categorie.BESOIN)),
                     JANVIER, List.of(fixe("650", Categorie.BESOIN))));
 
-            assertThat(prediction.budget().reel()).isEqualTo(repartition("650.00", "0.00", "0.00"));
+            assertThat(prevision.mouvementsPrevus()).containsExactly(
+                    fixe("650", Categorie.BESOIN),
+                    prevu("0.00", Categorie.BESOIN),
+                    prevu("0.00", Categorie.ENVIE),
+                    prevu("0.00", Categorie.EPARGNE));
         }
 
         @Test
         void prime_ponctuelle_sur_trois_mois_precedents() {
             MouvementResponse prime = mouvement("300", Sens.ENTREE, Recurrence.PONCTUEL, null);
 
-            Prediction prediction = calculate(Map.of(
+            Prevision prevision = calculate(Map.of(
                     OCTOBRE, List.of(prime),
                     NOVEMBRE, List.of(prime),
                     DECEMBRE, List.of(prime),
                     JANVIER, List.of(salaire("2000"))));
 
-            assertThat(prediction).isEqualTo(calculate(Map.of(JANVIER, List.of(salaire("2000")))));
-            assertThat(prediction.budget().revenus()).isEqualTo(new BigDecimal("2000.00"));
+            assertThat(prevision).isEqualTo(calculate(Map.of(JANVIER, List.of(salaire("2000")))));
+            assertThat(prevision.mouvementsPrevus())
+                    .filteredOn(mouvement -> mouvement.sens() == Sens.ENTREE)
+                    .containsExactly(salaire("2000"));
         }
 
         @Test
         void ponctuel_mois_predit_ignore() {
-            Prediction prediction = calculate(Map.of(
+            Prevision prevision = calculate(Map.of(
                     JANVIER, List.of(fixe("650", Categorie.BESOIN), ponctuel("80", Categorie.BESOIN))));
 
-            assertThat(prediction.budget().reel()).isEqualTo(repartition("650.00", "0.00", "0.00"));
+            assertThat(prevision.mouvementsPrevus()).containsExactly(
+                    fixe("650", Categorie.BESOIN),
+                    prevu("0.00", Categorie.BESOIN),
+                    prevu("0.00", Categorie.ENVIE),
+                    prevu("0.00", Categorie.EPARGNE));
         }
 
         @Test
         void ponctuel_quatre_mois_avant() {
-            Prediction prediction = calculate(Map.of(
+            Prevision prevision = calculate(Map.of(
                     SEPTEMBRE, List.of(ponctuel("90", Categorie.ENVIE))));
 
-            assertThat(prediction.budget().reel()).isEqualTo(repartition("0.00", "0.00", "0.00"));
-            assertThat(prediction.tendance()).contains(
+            assertThat(prevision.mouvementsPrevus()).containsExactly(
+                    prevu("0.00", Categorie.BESOIN),
+                    prevu("0.00", Categorie.ENVIE),
+                    prevu("0.00", Categorie.EPARGNE));
+            assertThat(prevision.tendance()).contains(
                     tendance(Categorie.ENVIE, "30.00", "30.00", "30.00", "0.00"));
         }
 
         @Test
         void ponctuel_sept_mois_avant() {
-            Prediction prediction = calculate(Map.of(JUIN, List.of(ponctuel("90", Categorie.ENVIE))));
+            Prevision prevision = calculate(Map.of(JUIN, List.of(ponctuel("90", Categorie.ENVIE))));
 
-            assertThat(prediction).isEqualTo(calculate(Map.of()));
+            assertThat(prevision).isEqualTo(calculate(Map.of()));
         }
 
         @Test
         void tendance_six_mois() {
-            Prediction prediction = calculate(Map.of(
+            Prevision prevision = calculate(Map.of(
                     JUILLET, List.of(ponctuel("10", Categorie.ENVIE)),
                     AOUT, List.of(ponctuel("20", Categorie.ENVIE)),
                     SEPTEMBRE, List.of(ponctuel("60", Categorie.ENVIE)),
@@ -131,7 +147,7 @@ class CalculPredictionTest {
                     NOVEMBRE, List.of(ponctuel("60", Categorie.ENVIE)),
                     DECEMBRE, List.of(ponctuel("30", Categorie.ENVIE))));
 
-            assertThat(prediction.tendance()).containsExactly(
+            assertThat(prevision.tendance()).containsExactly(
                     tendance(Categorie.BESOIN, "0.00", "0.00", "0.00", "0.00"),
                     tendance(Categorie.ENVIE, "30.00", "56.67", "70.00", "60.00"),
                     tendance(Categorie.EPARGNE, "0.00", "0.00", "0.00", "0.00"));
@@ -139,20 +155,24 @@ class CalculPredictionTest {
 
         @Test
         void fixe_et_ponctuels_meme_categorie() {
-            // 40.50 + 19.50 en décembre -> moyenne 20.00, ajoutée au FIXE de janvier
-            Prediction prediction = calculate(Map.of(
+            // 40.50 + 19.50 en décembre -> moyenne 20.00, en plus du FIXE de janvier
+            Prevision prevision = calculate(Map.of(
                     DECEMBRE, List.of(
                             fixe("650", Categorie.BESOIN),
                             ponctuel("40.50", Categorie.BESOIN),
                             ponctuel("19.50", Categorie.BESOIN)),
                     JANVIER, List.of(fixe("650", Categorie.BESOIN))));
 
-            assertThat(prediction.budget().reel()).isEqualTo(repartition("670.00", "0.00", "0.00"));
+            assertThat(prevision.mouvementsPrevus()).containsExactly(
+                    fixe("650", Categorie.BESOIN),
+                    prevu("20.00", Categorie.BESOIN),
+                    prevu("0.00", Categorie.ENVIE),
+                    prevu("0.00", Categorie.EPARGNE));
         }
     }
 
-    private static Prediction calculate(Map<YearMonth, List<MouvementResponse>> mouvementsParMois) {
-        return CalculPrediction.calculatePrediction(JANVIER, mouvementsParMois);
+    private static Prevision calculate(Map<YearMonth, List<MouvementResponse>> mouvementsParMois) {
+        return CalculPrediction.calculatePrevision(JANVIER, mouvementsParMois);
     }
 
     private static MouvementResponse salaire(String montant) {
@@ -183,7 +203,8 @@ class CalculPredictionTest {
                 new MoyenneGlissante(DECEMBRE, new BigDecimal(decembre))));
     }
 
-    private static Repartition repartition(String besoin, String envie, String epargne) {
-        return new Repartition(new BigDecimal(besoin), new BigDecimal(envie), new BigDecimal(epargne));
+    private static MouvementResponse prevu(String montant, Categorie categorie) {
+        return new MouvementResponse(null, "Prévision", new BigDecimal(montant), Sens.DEPENSE, Recurrence.PONCTUEL,
+                categorie, LocalDate.of(2027, 1, 1), null);
     }
 }

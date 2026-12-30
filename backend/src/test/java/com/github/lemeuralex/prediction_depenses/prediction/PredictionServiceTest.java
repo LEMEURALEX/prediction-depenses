@@ -12,17 +12,24 @@ import java.util.List;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+import com.github.lemeuralex.prediction_depenses.budget.BudgetMensuel;
+import com.github.lemeuralex.prediction_depenses.budget.BudgetService;
+import com.github.lemeuralex.prediction_depenses.budget.Repartition;
 import com.github.lemeuralex.prediction_depenses.mouvement.Categorie;
 import com.github.lemeuralex.prediction_depenses.mouvement.MouvementResponse;
 import com.github.lemeuralex.prediction_depenses.mouvement.MouvementService;
 import com.github.lemeuralex.prediction_depenses.mouvement.Recurrence;
 import com.github.lemeuralex.prediction_depenses.mouvement.Sens;
 
-/** Le calcul lui-même est testé dans {@link CalculPredictionTest}. */
+/**
+ * Le calcul des mouvements prévus est testé dans {@link CalculPredictionTest}. Le vrai BudgetService est utilisé
+ * pour vérifier que le budget porte bien sur ces mouvements.
+ */
 class PredictionServiceTest {
 
     private final MouvementService mouvementService = mock(MouvementService.class);
-    private final PredictionService service = new PredictionService(mouvementService);
+    private final PredictionService service = new PredictionService(mouvementService,
+            new BudgetService(mouvementService));
 
     @Nested
     class Accepte {
@@ -40,8 +47,13 @@ class PredictionServiceTest {
 
             Prediction prediction = service.getPrediction(YearMonth.of(2027, 1));
 
-            assertThat(prediction.budget().mois()).isEqualTo(YearMonth.of(2027, 1));
-            assertThat(prediction.budget().revenus()).isEqualTo(new BigDecimal("2000.00"));
+            assertThat(prediction.budget()).isEqualTo(new BudgetMensuel(
+                    YearMonth.of(2027, 1),
+                    new BigDecimal("2000.00"),
+                    repartition("1000.00", "600.00", "400.00"),
+                    repartition("0.00", "20.00", "0.00"),
+                    repartition("1000.00", "580.00", "400.00"),
+                    new BigDecimal("1980.00")));
             assertThat(prediction.tendance().get(1)).isEqualTo(new Tendance(Sens.DEPENSE, Categorie.ENVIE, List.of(
                     new MoyenneGlissante(YearMonth.of(2026, 9), new BigDecimal("10.00")),
                     new MoyenneGlissante(YearMonth.of(2026, 10), new BigDecimal("0.00")),
@@ -53,5 +65,9 @@ class PredictionServiceTest {
     private static MouvementResponse restaurant(String montant, LocalDate date) {
         return new MouvementResponse(2L, "Restaurant", new BigDecimal(montant), Sens.DEPENSE, Recurrence.PONCTUEL,
                 Categorie.ENVIE, date, null);
+    }
+
+    private static Repartition repartition(String besoin, String envie, String epargne) {
+        return new Repartition(new BigDecimal(besoin), new BigDecimal(envie), new BigDecimal(epargne));
     }
 }

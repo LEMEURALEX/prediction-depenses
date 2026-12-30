@@ -11,13 +11,13 @@ import com.github.lemeuralex.prediction_depenses.mouvement.MouvementResponse;
 import com.github.lemeuralex.prediction_depenses.mouvement.Sens;
 
 /** Calculs du budget selon la règle 50/30/20 : fonctions pures, sans Spring ni accès aux données. */
-public final class CalculBudget {
+final class CalculBudget {
 
     private CalculBudget() {
     }
 
     /** @param mouvements mouvements du mois, déjà filtrés */
-    public static BudgetMensuel calculateBudgetMensuel(YearMonth mois, List<MouvementResponse> mouvements) {
+    static BudgetMensuel calculateBudgetMensuel(YearMonth mois, List<MouvementResponse> mouvements) {
         BigDecimal revenus = sum(mouvements, mouvement -> mouvement.sens() == Sens.ENTREE);
         Repartition cible = calculateRepartition(revenus);
         Repartition reel = new Repartition(

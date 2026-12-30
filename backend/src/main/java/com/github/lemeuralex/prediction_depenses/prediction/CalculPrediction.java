@@ -9,7 +9,6 @@ import java.util.Map;
 import java.util.stream.Gatherers;
 import java.util.stream.Stream;
 
-import com.github.lemeuralex.prediction_depenses.budget.CalculBudget;
 import com.github.lemeuralex.prediction_depenses.mouvement.Categorie;
 import com.github.lemeuralex.prediction_depenses.mouvement.MouvementResponse;
 import com.github.lemeuralex.prediction_depenses.mouvement.Recurrence;
@@ -29,7 +28,7 @@ final class CalculPrediction {
     }
 
     /** @param mouvementsParMois mouvements du mois prédit et des mois d'historique ; un mois absent est vide */
-    static Prediction calculatePrediction(YearMonth mois, Map<YearMonth, List<MouvementResponse>> mouvementsParMois) {
+    static Prevision calculatePrevision(YearMonth mois, Map<YearMonth, List<MouvementResponse>> mouvementsParMois) {
         List<Tendance> tendances = Arrays.stream(Categorie.values())
                 .map(categorie -> calculateTendance(mois, categorie, mouvementsParMois))
                 .toList();
@@ -38,9 +37,8 @@ final class CalculPrediction {
                 .filter(mouvement -> mouvement.recurrence() == Recurrence.FIXE);
         Stream<MouvementResponse> ponctuelsPrevus = tendances.stream()
                 .map(tendance -> createPonctuelPrevu(mois, tendance));
-        List<MouvementResponse> prevus = Stream.concat(fixes, ponctuelsPrevus).toList();
 
-        return new Prediction(CalculBudget.calculateBudgetMensuel(mois, prevus), tendances);
+        return new Prevision(Stream.concat(fixes, ponctuelsPrevus).toList(), tendances);
     }
 
     private static Tendance calculateTendance(YearMonth mois, Categorie categorie,
