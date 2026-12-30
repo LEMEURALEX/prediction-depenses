@@ -75,7 +75,7 @@ public class GestionnaireErreurs extends ResponseEntityExceptionHandler {
 
     /** Même réponse quelle que soit la cause : le détail aiderait à deviner un compte ou un jeton. */
     @ExceptionHandler
-    ProblemDetail gererNonAuthentifie(AuthenticationException exception) {
+    ProblemDetail handleNonAuthentifie(AuthenticationException exception) {
         log.debug("Authentification refusée : {}", exception.getClass().getSimpleName());
 
         ProblemDetail probleme = ProblemDetail.forStatus(HttpStatus.UNAUTHORIZED);
@@ -85,7 +85,7 @@ public class GestionnaireErreurs extends ResponseEntityExceptionHandler {
 
     /** Droits insuffisants, ou jeton CSRF absent ou invalide. */
     @ExceptionHandler
-    ProblemDetail gererAccesRefuse(AccessDeniedException exception) {
+    ProblemDetail handleAccesRefuse(AccessDeniedException exception) {
         log.debug("Accès refusé : {}", exception.getClass().getSimpleName());
 
         ProblemDetail probleme = ProblemDetail.forStatus(HttpStatus.FORBIDDEN);

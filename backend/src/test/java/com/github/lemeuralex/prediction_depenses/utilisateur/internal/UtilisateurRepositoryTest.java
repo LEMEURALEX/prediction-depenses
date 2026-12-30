@@ -25,75 +25,101 @@ class UtilisateurRepositoryTest {
     private EntityManager entityManager;
 
     @Nested
-    class Accepte {
+    class Create {
 
-        @Test
-        void utilisateur_complet() {
-            Utilisateur relu = enregistrerEtRelire(new Utilisateur("alice@exemple.fr", EMPREINTE));
+        @Nested
+        class Accepte {
 
-            assertThat(relu.getEmail()).isEqualTo("alice@exemple.fr");
-            assertThat(relu.getMotDePasse()).isEqualTo(EMPREINTE);
+            @Test
+            void utilisateur_complet() {
+                Utilisateur relu = enregistrerEtRelire(new Utilisateur("alice@exemple.fr", EMPREINTE));
+
+                assertThat(relu.getEmail()).isEqualTo("alice@exemple.fr");
+                assertThat(relu.getMotDePasse()).isEqualTo(EMPREINTE);
+            }
+
+            @Test
+            void email_de_254_caracteres() {
+                String email = "a".repeat(254);
+
+                assertThat(enregistrerEtRelire(new Utilisateur(email, EMPREINTE))
+                                .getEmail())
+                        .isEqualTo(email);
+            }
+
+            @Test
+            void empreinte_de_255_caracteres() {
+                String empreinte = "a".repeat(255);
+
+                assertThat(enregistrerEtRelire(new Utilisateur("alice@exemple.fr", empreinte))
+                                .getMotDePasse())
+                        .isEqualTo(empreinte);
+            }
         }
 
-        @Test
-        void email_de_254_caracteres() {
-            String email = "a".repeat(254);
+        @Nested
+        class Refuse {
 
-            assertThat(enregistrerEtRelire(new Utilisateur(email, EMPREINTE)).getEmail())
-                    .isEqualTo(email);
-        }
+            @Test
+            void email_deja_utilise() {
+                utilisateurRepository.saveAndFlush(new Utilisateur("alice@exemple.fr", EMPREINTE));
 
-        @Test
-        void empreinte_de_255_caracteres() {
-            String empreinte = "a".repeat(255);
+                verifierRefus(new Utilisateur("alice@exemple.fr", EMPREINTE), "unique_utilisateur_email");
+            }
 
-            assertThat(enregistrerEtRelire(new Utilisateur("alice@exemple.fr", empreinte))
-                            .getMotDePasse())
-                    .isEqualTo(empreinte);
-        }
+            @Test
+            void email_avec_majuscule() {
+                verifierRefus(new Utilisateur("Alice@exemple.fr", EMPREINTE), "check_utilisateur_email_minuscules");
+            }
 
-        @Test
-        void recherche_par_email() {
-            enregistrerEtRelire(new Utilisateur("alice@exemple.fr", EMPREINTE));
+            @Test
+            void email_de_255_caracteres() {
+                verifierRefus(new Utilisateur("a".repeat(255), EMPREINTE), "character varying(254)");
+            }
 
-            assertThat(utilisateurRepository.findByEmail("alice@exemple.fr")).isPresent();
-            assertThat(utilisateurRepository.findByEmail("bob@exemple.fr")).isEmpty();
+            @Test
+            void email_absent() {
+                verifierRefus(new Utilisateur(null, EMPREINTE), "email");
+            }
+
+            @Test
+            void empreinte_de_256_caracteres() {
+                verifierRefus(new Utilisateur("alice@exemple.fr", "a".repeat(256)), "character varying(255)");
+            }
+
+            @Test
+            void empreinte_absente() {
+                verifierRefus(new Utilisateur("alice@exemple.fr", null), "mot_de_passe");
+            }
         }
     }
 
     @Nested
-    class Refuse {
+    class Read {
 
-        @Test
-        void email_deja_utilise() {
-            utilisateurRepository.saveAndFlush(new Utilisateur("alice@exemple.fr", EMPREINTE));
+        @Nested
+        class Accepte {
 
-            verifierRefus(new Utilisateur("alice@exemple.fr", EMPREINTE), "unique_utilisateur_email");
+            @Test
+            void email_connu() {
+                enregistrerEtRelire(new Utilisateur("alice@exemple.fr", EMPREINTE));
+
+                assertThat(utilisateurRepository.findByEmail("alice@exemple.fr"))
+                        .get()
+                        .extracting(Utilisateur::getEmail)
+                        .isEqualTo("alice@exemple.fr");
+            }
         }
 
-        @Test
-        void email_avec_majuscule() {
-            verifierRefus(new Utilisateur("Alice@exemple.fr", EMPREINTE), "check_utilisateur_email_minuscules");
-        }
+        @Nested
+        class Refuse {
 
-        @Test
-        void email_de_255_caracteres() {
-            verifierRefus(new Utilisateur("a".repeat(255), EMPREINTE), "character varying(254)");
-        }
+            @Test
+            void email_inconnu() {
+                enregistrerEtRelire(new Utilisateur("alice@exemple.fr", EMPREINTE));
 
-        @Test
-        void email_absent() {
-            verifierRefus(new Utilisateur(null, EMPREINTE), "email");
-        }
-
-        @Test
-        void empreinte_de_256_caracteres() {
-            verifierRefus(new Utilisateur("alice@exemple.fr", "a".repeat(256)), "character varying(255)");
-        }
-
-        @Test
-        void empreinte_absente() {
-            verifierRefus(new Utilisateur("alice@exemple.fr", null), "mot_de_passe");
+                assertThat(utilisateurRepository.findByEmail("bob@exemple.fr")).isEmpty();
+            }
         }
     }
 

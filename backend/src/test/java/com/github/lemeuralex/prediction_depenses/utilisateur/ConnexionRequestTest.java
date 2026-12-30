@@ -54,7 +54,7 @@ class ConnexionRequestTest {
         }
 
         @Test
-        void mot_de_passe_d_un_caractere() {
+        void mot_de_passe_de_1_caractere() {
             // Longueur minimale réservée à l'inscription
             verifierAcceptation(new ConnexionRequest(EMAIL, "a"));
         }
