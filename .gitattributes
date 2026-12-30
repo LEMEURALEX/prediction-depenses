@@ -3,3 +3,4 @@
 * text=auto eol=lf
 *.cmd text eol=crlf
 *.bat text eol=crlf
+backend/src/main/resources/db/migration/*.sql -text
