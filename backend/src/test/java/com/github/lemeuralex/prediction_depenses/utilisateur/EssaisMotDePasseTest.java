@@ -2,7 +2,6 @@ package com.github.lemeuralex.prediction_depenses.utilisateur;
 
 import static com.github.lemeuralex.prediction_depenses.JetonCsrf.jetonCsrf;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.hamcrest.Matchers.containsString;
 import static org.mockito.BDDMockito.given;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -216,7 +215,7 @@ class EssaisMotDePasseTest {
     private String verifierConnexionRefusee(ResultActions reponse) throws Exception {
         return reponse.andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.title").value("Authentification refusée"))
-                .andExpect(jsonPath("$.detail").value(containsString("contactez un administrateur")))
+                .andExpect(jsonPath("$.detail").value("Identifiants invalides ou trop d'essais : réessayez plus tard"))
                 .andExpect(cookie().doesNotExist("JETON"))
                 .andReturn()
                 .getResponse()

@@ -42,8 +42,7 @@ class ConnexionController {
     @ExceptionHandler
     ProblemDetail gererIdentifiantsInvalides(BadCredentialsException exception) {
         ProblemDetail probleme = ProblemDetail.forStatusAndDetail(
-                HttpStatus.UNAUTHORIZED,
-                "Identifiants invalides ou accès bloqué : après plusieurs échecs, contactez un administrateur");
+                HttpStatus.UNAUTHORIZED, "Identifiants invalides ou trop d'essais : réessayez plus tard");
         probleme.setTitle("Authentification refusée");
         return probleme;
     }

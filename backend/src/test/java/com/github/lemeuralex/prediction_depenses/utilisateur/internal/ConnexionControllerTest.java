@@ -74,6 +74,8 @@ class ConnexionControllerTest {
                 connecter("alice@exemple.fr", "mauvais")
                         .andExpect(status().isUnauthorized())
                         .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                        .andExpect(jsonPath("$.detail")
+                                .value("Identifiants invalides ou trop d'essais : réessayez plus tard"))
                         .andExpect(header().doesNotExist("Set-Cookie"));
             }
 
