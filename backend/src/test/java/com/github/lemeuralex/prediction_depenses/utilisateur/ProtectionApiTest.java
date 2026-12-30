@@ -149,7 +149,7 @@ class ProtectionApiTest {
         }
 
         @Test
-        void jeton_signe_avec_une_autre_cle() throws Exception {
+        void jeton_signe_avec_autre_cle() throws Exception {
             JwtEncoder autreCle = NimbusJwtEncoder.withSecretKey(
                             new SecretKeySpec("une-autre-cle-de-plus-de-32-octets".getBytes(), "HmacSHA256"))
                     .build();

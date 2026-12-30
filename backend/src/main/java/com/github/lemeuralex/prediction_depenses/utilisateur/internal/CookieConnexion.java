@@ -18,15 +18,15 @@ class CookieConnexion {
     }
 
     ResponseCookie createCookie(String jeton) {
-        return construire(jeton, JetonConnexion.DUREE);
+        return buildCookie(jeton, JetonConnexion.DUREE);
     }
 
     /** Mêmes attributs qu'à la création : sans eux, le navigateur garderait le cookie. */
     ResponseCookie deleteCookie() {
-        return construire("", Duration.ZERO);
+        return buildCookie("", Duration.ZERO);
     }
 
-    private ResponseCookie construire(String valeur, Duration duree) {
+    private ResponseCookie buildCookie(String valeur, Duration duree) {
         return ResponseCookie.from(NOM, valeur)
                 .httpOnly(true)
                 .secure(secure)

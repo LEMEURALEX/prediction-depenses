@@ -74,13 +74,13 @@ class ConnexionTest {
     }
 
     @Nested
-    class Connexion {
+    class Create {
 
         @Nested
         class Accepte {
 
             @Test
-            void identifiants_valides_puis_acces_a_l_api(CapturedOutput logs) throws Exception {
+            void identifiants_valides_puis_acces_api(CapturedOutput logs) throws Exception {
                 Cookie jeton = seConnecter();
 
                 mockMvc.perform(get("/api/mouvements").cookie(jeton)).andExpect(status().isOk());
@@ -147,7 +147,7 @@ class ConnexionTest {
     }
 
     @Nested
-    class Deconnexion {
+    class Delete {
 
         @Nested
         class Accepte {
@@ -209,7 +209,7 @@ class ConnexionTest {
             }
 
             @Test
-            void utilisateur_absent_de_la_base() throws Exception {
+            void utilisateur_absent_en_base() throws Exception {
                 Cookie jeton = seConnecter();
                 utilisateurRepository.deleteAll();
 

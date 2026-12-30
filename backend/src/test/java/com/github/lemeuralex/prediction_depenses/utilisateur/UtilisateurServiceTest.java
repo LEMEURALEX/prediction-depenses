@@ -66,7 +66,7 @@ class UtilisateurServiceTest {
     }
 
     @Nested
-    class Authenticate {
+    class Read {
 
         @Nested
         class Accepte {
@@ -77,6 +77,22 @@ class UtilisateurServiceTest {
 
                 assertThat(service.authenticate(new ConnexionRequest("Alice@exemple.fr", MOT_DE_PASSE)))
                         .isEqualTo(7L);
+            }
+
+            @Test
+            void id_lu_dans_jeton() {
+                seConnecter("7");
+
+                assertThat(service.getIdUtilisateurConnecte()).isEqualTo(7L);
+            }
+
+            @Test
+            void utilisateur_connecte() {
+                Utilisateur alice = alice();
+                given(repository.findById(7L)).willReturn(Optional.of(alice));
+                seConnecter("7");
+
+                assertThat(service.getUtilisateurConnecte()).isEqualTo(new UtilisateurResponse(EMAIL));
             }
         }
 
@@ -102,34 +118,6 @@ class UtilisateurServiceTest {
             void email_inconnu_avec_mot_de_passe_factice() {
                 verifierRefus("bob@exemple.fr", "mot de passe factice");
             }
-        }
-    }
-
-    @Nested
-    class Read {
-
-        @Nested
-        class Accepte {
-
-            @Test
-            void id_du_jeton() {
-                seConnecter("7");
-
-                assertThat(service.getIdUtilisateurConnecte()).isEqualTo(7L);
-            }
-
-            @Test
-            void utilisateur_connecte() {
-                Utilisateur alice = alice();
-                given(repository.findById(7L)).willReturn(Optional.of(alice));
-                seConnecter("7");
-
-                assertThat(service.getUtilisateurConnecte()).isEqualTo(new UtilisateurResponse(EMAIL));
-            }
-        }
-
-        @Nested
-        class Refuse {
 
             @Test
             void contexte_vide() {
@@ -148,7 +136,7 @@ class UtilisateurServiceTest {
             }
 
             @Test
-            void utilisateur_absent_de_la_base() {
+            void utilisateur_absent_en_base() {
                 seConnecter("7");
 
                 assertThatThrownBy(service::getUtilisateurConnecte)

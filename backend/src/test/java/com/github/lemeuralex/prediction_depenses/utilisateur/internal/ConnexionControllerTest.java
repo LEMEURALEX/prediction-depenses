@@ -45,7 +45,7 @@ class ConnexionControllerTest {
     private JetonConnexion jetonConnexion;
 
     @Nested
-    class Connexion {
+    class Create {
 
         @Nested
         class Accepte {
@@ -94,7 +94,7 @@ class ConnexionControllerTest {
     }
 
     @Nested
-    class Deconnexion {
+    class Delete {
 
         @Nested
         class Accepte {

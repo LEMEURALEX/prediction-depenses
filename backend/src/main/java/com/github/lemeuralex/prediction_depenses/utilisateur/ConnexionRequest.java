@@ -20,7 +20,7 @@ public record ConnexionRequest(
     public ConnexionRequest {
         // Email absent du JSON : signalé ensuite par @NotBlank
         if (email != null) {
-            email = UtilisateurRequest.normaliserEmail(email);
+            email = UtilisateurRequest.normalizeEmail(email);
         }
     }
 
