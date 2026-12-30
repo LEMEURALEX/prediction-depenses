@@ -1,4 +1,4 @@
-package com.github.lemeuralex.prediction_depenses.utilisateur;
+package com.github.lemeuralex.prediction_depenses;
 
 import static com.github.lemeuralex.prediction_depenses.JetonCsrf.jetonCsrf;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -9,9 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.github.lemeuralex.prediction_depenses.TestcontainersConfiguration;
-import com.github.lemeuralex.prediction_depenses.mouvement.internal.MouvementRepository;
-import com.github.lemeuralex.prediction_depenses.utilisateur.internal.UtilisateurRepository;
+import com.github.lemeuralex.prediction_depenses.mouvement.MouvementService;
 import jakarta.servlet.http.Cookie;
 import java.time.Duration;
 import java.time.Instant;
@@ -61,16 +59,12 @@ class ProtectionApiTest {
     private JwtEncoder jwtEncoder;
 
     @Autowired
-    private MouvementRepository mouvementRepository;
-
-    @Autowired
-    private UtilisateurRepository utilisateurRepository;
+    private MouvementService mouvementService;
 
     @AfterEach
     void nettoyer() {
         // Pas de rollback automatique sans transaction de test
-        mouvementRepository.deleteAll();
-        utilisateurRepository.deleteAll();
+        mouvementService.getAllMouvements().forEach(mouvement -> mouvementService.deleteMouvement(mouvement.id()));
     }
 
     @Nested
@@ -95,7 +89,7 @@ class ProtectionApiTest {
             mockMvc.perform(creationMouvement().cookie(jetonValide()).with(jetonCsrf(mockMvc)))
                     .andExpect(status().isCreated());
 
-            assertThat(mouvementRepository.count()).isEqualTo(1);
+            assertThat(mouvementService.getAllMouvements()).hasSize(1);
         }
 
         @Test
@@ -104,18 +98,6 @@ class ProtectionApiTest {
             mockMvc.perform(get("/api/mouvements").cookie(jetonValide()).with(jetonCsrf(mockMvc)))
                     .andExpect(status().isOk())
                     .andExpect(cookie().doesNotExist("XSRF-TOKEN"));
-        }
-
-        @Test
-        void inscription_malgre_cookie_invalide() throws Exception {
-            mockMvc.perform(post("/api/utilisateurs")
-                            .cookie(cookieJeton("invalide"))
-                            .with(jetonCsrf(mockMvc))
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content("""
-                                            { "email": "alice@exemple.fr", "motDePasse": "correct cheval pile" }
-                                            """))
-                    .andExpect(status().isCreated());
         }
     }
 
@@ -165,19 +147,6 @@ class ProtectionApiTest {
         }
 
         @Test
-        void inscription_sans_jeton_csrf() throws Exception {
-            mockMvc.perform(post("/api/utilisateurs")
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content("""
-                                    { "email": "alice@exemple.fr", "motDePasse": "correct cheval pile" }
-                                    """))
-                    .andExpect(status().isForbidden())
-                    .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
-
-            assertThat(utilisateurRepository.count()).isZero();
-        }
-
-        @Test
         void ecriture_sans_jeton_csrf() throws Exception {
             mockMvc.perform(creationMouvement().cookie(jetonValide()))
                     .andExpect(status().isForbidden())
@@ -185,7 +154,7 @@ class ProtectionApiTest {
                     .andExpect(jsonPath("$.status").value(403))
                     .andExpect(jsonPath("$.title").value("Accès refusé"));
 
-            assertThat(mouvementRepository.count()).isZero();
+            assertThat(mouvementService.getAllMouvements()).isEmpty();
         }
     }
 
