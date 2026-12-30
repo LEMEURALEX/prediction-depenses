@@ -25,10 +25,8 @@ public class PredictionService {
 
     @Transactional(readOnly = true)
     public Prediction getPrediction(YearMonth mois) {
-        // Mois d'historique, puis le mois prédit
         Map<YearMonth, List<MouvementResponse>> mouvementsParMois = Stream
-                .iterate(mois.minusMonths(CalculPrediction.MOIS_HISTORIQUE), m -> m.plusMonths(1))
-                .limit(CalculPrediction.MOIS_HISTORIQUE + 1L)
+                .concat(CalculPrediction.getMoisHistorique(mois).stream(), Stream.of(mois))
                 .collect(Collectors.toMap(m -> m, mouvementService::findMouvementsByMois));
 
         Prevision prevision = CalculPrediction.calculatePrevision(mois, mouvementsParMois);

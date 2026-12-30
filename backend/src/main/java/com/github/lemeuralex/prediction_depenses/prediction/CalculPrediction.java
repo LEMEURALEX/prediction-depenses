@@ -20,11 +20,17 @@ import com.github.lemeuralex.prediction_depenses.mouvement.Sens;
  */
 final class CalculPrediction {
 
-    /** Nombre de mois précédant le mois prédit pris en compte dans la tendance. */
-    static final int MOIS_HISTORIQUE = 6;
+    private static final int MOIS_HISTORIQUE = 6;
     private static final int MOIS_PAR_FENETRE = 3;
 
     private CalculPrediction() {
+    }
+
+    /** Mois précédant le mois prédit pris en compte dans la tendance, du plus ancien au plus récent. */
+    static List<YearMonth> getMoisHistorique(YearMonth mois) {
+        return Stream.iterate(mois.minusMonths(MOIS_HISTORIQUE), m -> m.plusMonths(1))
+                .limit(MOIS_HISTORIQUE)
+                .toList();
     }
 
     /** @param mouvementsParMois mouvements du mois prédit et des mois d'historique ; un mois absent est vide */
@@ -43,8 +49,7 @@ final class CalculPrediction {
 
     private static Tendance calculateTendance(YearMonth mois, Categorie categorie,
             Map<YearMonth, List<MouvementResponse>> mouvementsParMois) {
-        List<MoyenneGlissante> moyennes = Stream.iterate(mois.minusMonths(MOIS_HISTORIQUE), m -> m.plusMonths(1))
-                .limit(MOIS_HISTORIQUE)
+        List<MoyenneGlissante> moyennes = getMoisHistorique(mois).stream()
                 .gather(Gatherers.windowSliding(MOIS_PAR_FENETRE))
                 .map(fenetre -> calculateMoyenne(fenetre, categorie, mouvementsParMois))
                 .toList();

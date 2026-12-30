@@ -25,40 +25,28 @@ class BudgetServiceTest {
     private final BudgetService service = new BudgetService(mouvementService);
 
     @Nested
-    class GetBudgetMensuel {
+    class Accepte {
 
-        @Nested
-        class Accepte {
+        @Test
+        void mouvements_du_mois_demande() {
+            YearMonth mois = YearMonth.of(2026, 12);
+            given(mouvementService.findMouvementsByMois(mois)).willReturn(List.of(salaire()));
 
-            @Test
-            void mouvements_du_mois_demande() {
-                YearMonth mois = YearMonth.of(2026, 12);
-                given(mouvementService.findMouvementsByMois(mois)).willReturn(List.of(salaire()));
+            BudgetMensuel budget = service.getBudgetMensuel(mois);
 
-                BudgetMensuel budget = service.getBudgetMensuel(mois);
-
-                assertThat(budget.mois()).isEqualTo(mois);
-                assertThat(budget.revenus()).isEqualTo(new BigDecimal("2000.00"));
-            }
+            assertThat(budget.mois()).isEqualTo(mois);
+            assertThat(budget.revenus()).isEqualTo(new BigDecimal("2000.00"));
         }
-    }
 
-    @Nested
-    class CalculateBudgetMensuel {
+        @Test
+        void mouvements_fournis() {
+            YearMonth mois = YearMonth.of(2027, 1);
 
-        @Nested
-        class Accepte {
+            BudgetMensuel budget = service.calculateBudgetMensuel(mois, List.of(salaire()));
 
-            @Test
-            void mouvements_fournis() {
-                YearMonth mois = YearMonth.of(2027, 1);
-
-                BudgetMensuel budget = service.calculateBudgetMensuel(mois, List.of(salaire()));
-
-                assertThat(budget.mois()).isEqualTo(mois);
-                assertThat(budget.revenus()).isEqualTo(new BigDecimal("2000.00"));
-                verifyNoInteractions(mouvementService);
-            }
+            assertThat(budget.mois()).isEqualTo(mois);
+            assertThat(budget.revenus()).isEqualTo(new BigDecimal("2000.00"));
+            verifyNoInteractions(mouvementService);
         }
     }
 

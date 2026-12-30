@@ -62,7 +62,7 @@ class CalculPredictionTest {
         }
 
         @Test
-        void ponctuel_100_sur_un_seul_mois() {
+        void ponctuel_100_sur_mois_unique() {
             Prevision prevision = calculate(Map.of(
                     NOVEMBRE, List.of(ponctuel("100", Categorie.BESOIN))));
 
