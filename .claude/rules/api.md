@@ -17,7 +17,8 @@ paths:
 - Une règle portant sur plusieurs champs devient une contrainte de classe dont l'erreur est rattachée au bon champ avec `addPropertyNode` (ex. `CategorieCoherente`).
 
 ## Logs
-- Jamais de valeur saisie par l'utilisateur (données financières), uniquement les noms de champs.
+- Jamais de valeur saisie par l'utilisateur (libellé, montant, dates, données financières) ni de message d'exception SQL uniquement les noms de champs.
+- Les noms de champs et les identifiants techniques sont autorisés.
 
 ## Tests
 - Toute modification est accompagnée de tests : voir `.claude/rules/tests.md`.
