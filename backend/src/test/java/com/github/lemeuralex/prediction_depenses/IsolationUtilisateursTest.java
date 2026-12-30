@@ -83,7 +83,7 @@ class IsolationUtilisateursTest {
         class Accepte {
 
             @Test
-            void proprietaire_du_json_ignore() throws Exception {
+            void proprietaire_json_ignore() throws Exception {
                 mouvementRepository.deleteAll();
 
                 envoyer(idAlice, avecCorps(post("/api/mouvements"), idBob))
@@ -114,7 +114,7 @@ class IsolationUtilisateursTest {
             }
 
             @Test
-            void liste_du_mois() throws Exception {
+            void liste_par_mois() throws Exception {
                 envoyer(idAlice, get("/api/mouvements?mois=2026-12"))
                         .andExpect(status().isOk())
                         .andExpect(jsonPath("$[*].libelle", contains("salaire Alice", "restaurant Alice")));
@@ -165,7 +165,7 @@ class IsolationUtilisateursTest {
         class Refuse {
 
             @Test
-            void mouvement_d_un_autre_utilisateur() throws Exception {
+            void mouvement_autre_utilisateur() throws Exception {
                 verifierRefusIdentiqueAIdInconnu(get("/api/mouvements/{id}", idRestaurantAlice));
             }
         }
@@ -178,7 +178,7 @@ class IsolationUtilisateursTest {
         class Accepte {
 
             @Test
-            void proprietaire_du_json_ignore() throws Exception {
+            void proprietaire_json_ignore() throws Exception {
                 envoyer(idAlice, avecCorps(put("/api/mouvements/{id}", idRestaurantAlice), idBob))
                         .andExpect(status().isOk())
                         .andExpect(jsonPath("$.libelle").value("Loyer"))
@@ -194,7 +194,7 @@ class IsolationUtilisateursTest {
         class Refuse {
 
             @Test
-            void mouvement_d_un_autre_utilisateur() throws Exception {
+            void mouvement_autre_utilisateur() throws Exception {
                 verifierRefusIdentiqueAIdInconnu(avecCorps(put("/api/mouvements/{id}", idRestaurantAlice), idBob));
             }
         }
@@ -207,7 +207,7 @@ class IsolationUtilisateursTest {
         class Refuse {
 
             @Test
-            void mouvement_d_un_autre_utilisateur() throws Exception {
+            void mouvement_autre_utilisateur() throws Exception {
                 verifierRefusIdentiqueAIdInconnu(delete("/api/mouvements/{id}", idRestaurantAlice));
             }
         }

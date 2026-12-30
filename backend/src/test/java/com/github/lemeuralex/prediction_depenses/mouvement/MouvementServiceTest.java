@@ -103,7 +103,7 @@ class MouvementServiceTest {
         class Accepte {
 
             @Test
-            void mouvements_de_l_utilisateur_connecte() {
+            void mouvements_utilisateur_connecte() {
                 given(repository.findByUtilisateurId(ID_UTILISATEUR)).willReturn(List.of(mouvement));
 
                 assertThat(service.getAllMouvements()).containsExactly(MouvementResponse.from(mouvement));

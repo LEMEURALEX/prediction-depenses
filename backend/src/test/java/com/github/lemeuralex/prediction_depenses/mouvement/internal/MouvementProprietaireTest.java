@@ -78,7 +78,7 @@ class MouvementProprietaireTest {
             }
 
             @Test
-            void id_du_proprietaire() {
+            void id_proprietaire() {
                 assertThat(mouvementRepository.findByIdAndUtilisateurId(idMouvementAlice, idAlice))
                         .get()
                         .extracting(Mouvement::getLibelle)
@@ -90,7 +90,7 @@ class MouvementProprietaireTest {
         class Refuse {
 
             @Test
-            void id_d_un_autre_utilisateur() {
+            void id_autre_utilisateur() {
                 assertThat(mouvementRepository.findByIdAndUtilisateurId(idMouvementAlice, idBob))
                         .isEmpty();
             }
