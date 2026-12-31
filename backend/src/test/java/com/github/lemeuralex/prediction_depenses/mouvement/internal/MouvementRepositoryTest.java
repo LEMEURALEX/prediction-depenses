@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.test.system.CapturedOutput;
@@ -110,10 +111,57 @@ class MouvementRepositoryTest {
 
             assertThat(enregistrerEtRelire(mouvement).getDateFin()).isEqualTo(DATE);
         }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"2000-01-01", "2100-12-31"})
+        void date_mouvement_limite(LocalDate date) {
+            Mouvement mouvement = createMouvementDate(date, null);
+
+            assertThat(enregistrerEtRelire(mouvement).getDateMouvement()).isEqualTo(date);
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"2000-01-01", "2100-12-31"})
+        void date_fin_limite(LocalDate date) {
+            Mouvement mouvement = createMouvementDate(LocalDate.of(2000, 1, 1), date);
+
+            assertThat(enregistrerEtRelire(mouvement).getDateFin()).isEqualTo(date);
+        }
     }
 
     @Nested
     class Refuse {
+
+        @ParameterizedTest
+        @ValueSource(strings = {"1999-12-31", "2101-01-01"})
+        void date_mouvement_hors_plage(LocalDate date) {
+            Mouvement mouvement = createMouvementDate(date, null);
+
+            assertThatThrownBy(() -> mouvementRepository.saveAndFlush(mouvement))
+                    .isInstanceOf(DataIntegrityViolationException.class)
+                    .hasMessageContaining("check_date_mouvement_plage");
+        }
+
+        @Test
+        void date_fin_lendemain_de_limite() {
+            Mouvement mouvement = createMouvementDate(DATE, LocalDate.of(2101, 1, 1));
+
+            assertThatThrownBy(() -> mouvementRepository.saveAndFlush(mouvement))
+                    .isInstanceOf(DataIntegrityViolationException.class)
+                    .hasMessageContaining("check_date_fin_plage");
+        }
+
+        @Test
+        void date_fin_veille_de_limite() {
+            // Date de mouvement hors plage aussi, sinon check_date_fin_non_anterieure refuserait la ligne.
+            // PostgreSQL vérifie les CHECK par ordre alphabétique : celui de la date de fin passe en premier
+            LocalDate veille = LocalDate.of(1999, 12, 31);
+            Mouvement mouvement = createMouvementDate(veille, veille);
+
+            assertThatThrownBy(() -> mouvementRepository.saveAndFlush(mouvement))
+                    .isInstanceOf(DataIntegrityViolationException.class)
+                    .hasMessageContaining("check_date_fin_plage");
+        }
 
         @Test
         void utilisateur_absent() {
@@ -204,6 +252,14 @@ class MouvementRepositoryTest {
     }
 
     private Mouvement createMouvementAvecDateFin(Recurrence recurrence, LocalDate dateFin) {
+        return createMouvementDate(recurrence, DATE, dateFin);
+    }
+
+    private Mouvement createMouvementDate(LocalDate dateMouvement, LocalDate dateFin) {
+        return createMouvementDate(Recurrence.FIXE, dateMouvement, dateFin);
+    }
+
+    private Mouvement createMouvementDate(Recurrence recurrence, LocalDate dateMouvement, LocalDate dateFin) {
         return new Mouvement(
                 idUtilisateur,
                 "Courses",
@@ -211,7 +267,7 @@ class MouvementRepositoryTest {
                 Sens.DEPENSE,
                 recurrence,
                 Categorie.BESOIN,
-                DATE,
+                dateMouvement,
                 dateFin);
     }
 

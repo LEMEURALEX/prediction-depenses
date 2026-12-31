@@ -14,9 +14,12 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class MouvementRequestTest {
 
+    private static final String HORS_PLAGE = "la date doit être comprise entre le 01/01/2000 et le 31/12/2100";
     private static final LocalDate DATE = LocalDate.of(2026, 12, 5);
     private static final BigDecimal MONTANT = new BigDecimal("650.00");
 
@@ -73,10 +76,45 @@ class MouvementRequestTest {
         void date_fin_egale_a_date_mouvement() {
             assertThat(champsEnErreur(avecDateFin(Recurrence.FIXE, DATE, DATE))).isEmpty();
         }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"2000-01-01", "2100-12-31"})
+        void date_mouvement_limite(LocalDate date) {
+            assertThat(champsEnErreur(avecDateFin(Recurrence.FIXE, date, null))).isEmpty();
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"2000-01-01", "2100-12-31"})
+        void date_fin_limite(LocalDate date) {
+            assertThat(champsEnErreur(avecDateFin(Recurrence.FIXE, LocalDate.of(2000, 1, 1), date)))
+                    .isEmpty();
+        }
     }
 
     @Nested
     class Refuse {
+
+        @ParameterizedTest
+        @ValueSource(strings = {"1999-12-31", "2101-01-01"})
+        void date_mouvement_hors_plage(LocalDate date) {
+            verifierRefus(avecDateFin(Recurrence.FIXE, date, null), "dateMouvement", HORS_PLAGE);
+        }
+
+        @Test
+        void date_fin_lendemain_de_limite() {
+            verifierRefus(avecDateFin(Recurrence.FIXE, DATE, LocalDate.of(2101, 1, 1)), "dateFin", HORS_PLAGE);
+        }
+
+        @Test
+        void date_fin_veille_de_limite() {
+            // Forcément antérieure à toute date de mouvement acceptée : une erreur par règle non respectée
+            assertThat(validator.validate(
+                            avecDateFin(Recurrence.FIXE, LocalDate.of(2000, 1, 1), LocalDate.of(1999, 12, 31))))
+                    .extracting(violation -> violation.getPropertyPath().toString(), ConstraintViolation::getMessage)
+                    .containsExactlyInAnyOrder(
+                            tuple("dateFin", HORS_PLAGE),
+                            tuple("dateFin", "la date de fin ne doit pas être antérieure à la date du mouvement"));
+        }
 
         @Test
         void libelle_absent() {

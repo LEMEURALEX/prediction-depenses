@@ -231,6 +231,17 @@ class MouvementControllerTest {
                 verifierRefus(post("/api/mouvements"), corpsAvecDateFin("PONCTUEL", "2027-06-30"), "dateFin");
             }
 
+            @ParameterizedTest
+            @ValueSource(strings = {"1999-12-31", "2101-01-01"})
+            void date_mouvement_hors_plage(String date) throws Exception {
+                verifierRefus(post("/api/mouvements"), CORPS_VALIDE.replace("2026-12-05", date), "dateMouvement");
+            }
+
+            @Test
+            void date_fin_hors_plage() throws Exception {
+                verifierRefus(post("/api/mouvements"), corpsAvecDateFin("FIXE", "2101-01-01"), "dateFin");
+            }
+
             @Test
             void date_fin_veille_de_date_mouvement() throws Exception {
                 verifierRefus(post("/api/mouvements"), corpsAvecDateFin("FIXE", "2026-12-04"), "dateFin");
@@ -492,6 +503,17 @@ class MouvementControllerTest {
             @Test
             void ponctuel_avec_date_fin() throws Exception {
                 verifierRefus(put("/api/mouvements/1"), corpsAvecDateFin("PONCTUEL", "2027-06-30"), "dateFin");
+            }
+
+            @ParameterizedTest
+            @ValueSource(strings = {"1999-12-31", "2101-01-01"})
+            void date_mouvement_hors_plage(String date) throws Exception {
+                verifierRefus(put("/api/mouvements/1"), CORPS_VALIDE.replace("2026-12-05", date), "dateMouvement");
+            }
+
+            @Test
+            void date_fin_hors_plage() throws Exception {
+                verifierRefus(put("/api/mouvements/1"), corpsAvecDateFin("FIXE", "2101-01-01"), "dateFin");
             }
 
             @Test

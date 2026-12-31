@@ -14,6 +14,10 @@ public class MoisValideValidator implements ConstraintValidator<MoisValide, Year
     @Override
     public boolean isValid(@Nullable YearMonth mois, ConstraintValidatorContext context) {
         // Mois absent : du ressort de @NotNull ou du caractère obligatoire du paramètre
-        return mois == null || !mois.isBefore(PREMIER_MOIS) && !mois.isAfter(DERNIER_MOIS);
+        return mois == null || estDansPlage(mois);
+    }
+
+    static boolean estDansPlage(YearMonth mois) {
+        return !mois.isBefore(PREMIER_MOIS) && !mois.isAfter(DERNIER_MOIS);
     }
 }
