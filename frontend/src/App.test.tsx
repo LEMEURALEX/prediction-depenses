@@ -1,24 +1,43 @@
-import { render, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import App from './App'
+import {
+  afficherApplication,
+  echec,
+  EMAIL,
+  sansReponse,
+  simulerApi,
+  utilisateur,
+} from './test/application'
+
+const MOI = 'GET /api/utilisateurs/moi'
 
 afterEach(() => vi.unstubAllGlobals())
 
-describe('App', () => {
-  it.each([
-    [200, 'Connecté'],
-    [401, 'Non connecté'],
-    [500, 'Erreur 500'],
-    [502, 'API injoignable'],
-  ])('reponse_%i', async (statut, message) => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('{}', { status: statut })))
-    render(<App />)
-    expect(await screen.findByText(message)).toBeInTheDocument()
+describe('Navigation', () => {
+  it.each(['/', '/inconnue'])('sans_connexion_%s', async (chemin) => {
+    simulerApi({ [MOI]: [echec(401)] })
+    afficherApplication(chemin)
+    expect(await screen.findByRole('heading', { name: 'Connexion' })).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
-  it('api_injoignable', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
-    render(<App />)
-    expect(await screen.findByText('API injoignable')).toBeInTheDocument()
+  it.each(['/', '/connexion', '/inscription', '/inconnue'])('deja_connecte_%s', async (chemin) => {
+    simulerApi({ [MOI]: [utilisateur] })
+    afficherApplication(chemin)
+    expect(await screen.findByText(EMAIL)).toBeInTheDocument()
+  })
+
+  it('mode_strict', async () => {
+    simulerApi({ [MOI]: [utilisateur] })
+    afficherApplication('/', true)
+    expect(await screen.findByText(EMAIL)).toBeInTheDocument()
+  })
+
+  it('verification_en_cours', () => {
+    simulerApi({ [MOI]: [sansReponse] })
+    afficherApplication('/')
+    expect(screen.getByRole('status')).toHaveTextContent('Chargement…')
+    expect(screen.queryByRole('heading')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 })

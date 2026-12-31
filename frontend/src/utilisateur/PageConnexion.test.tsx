@@ -1,0 +1,174 @@
+import { act, fireEvent, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { get } from '../commun/api'
+import {
+  afficherApplication,
+  echec,
+  EMAIL,
+  MOT_DE_PASSE,
+  remplirFormulaire,
+  reseauCoupe,
+  sansReponse,
+  simulerApi,
+  utilisateur,
+  vide,
+} from '../test/application'
+
+const MOI = 'GET /api/utilisateurs/moi'
+const CONNEXION = 'POST /api/connexion'
+const REFUS = "Identifiants invalides ou trop d'essais : réessayez plus tard"
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+})
+
+async function envoyer() {
+  fireEvent.click(await remplirFormulaire('Se connecter'))
+}
+
+function verifierSaisieConservee() {
+  expect(screen.getByLabelText('Adresse e-mail')).toHaveValue(EMAIL)
+  expect(screen.getByLabelText('Mot de passe')).toHaveValue(MOT_DE_PASSE)
+  expect(screen.getByRole('button', { name: 'Se connecter' })).toBeEnabled()
+}
+
+describe('Formulaire', () => {
+  it('autocomplete', async () => {
+    simulerApi({ [MOI]: [echec(401)] })
+    afficherApplication('/connexion')
+    expect(await screen.findByLabelText('Adresse e-mail')).toHaveAttribute('autocomplete', 'email')
+    expect(screen.getByLabelText('Mot de passe')).toHaveAttribute('autocomplete', 'current-password')
+  })
+
+  it('double_clic', async () => {
+    const compterAppels = simulerApi({ [MOI]: [echec(401)], [CONNEXION]: [sansReponse] })
+    afficherApplication('/connexion')
+    const bouton = await remplirFormulaire('Se connecter')
+    fireEvent.click(bouton)
+    fireEvent.click(bouton)
+    expect(bouton).toBeDisabled()
+    expect(compterAppels(CONNEXION)).toBe(1)
+  })
+
+  it('aucun_secret_expose', async () => {
+    const console_ = (['log', 'info', 'warn', 'error', 'debug'] as const).map((methode) =>
+      vi.spyOn(console, methode),
+    )
+    simulerApi({ [MOI]: [echec(401)], [CONNEXION]: [echec(500)] })
+    afficherApplication('/connexion')
+    await envoyer()
+    await screen.findByRole('alert')
+    expect(localStorage).toHaveLength(0)
+    expect(sessionStorage).toHaveLength(0)
+    expect(window.location.href).not.toContain(MOT_DE_PASSE)
+    // Envoi natif, si JavaScript échouait : le mot de passe irait dans le corps, pas dans l'URL
+    expect(screen.getByLabelText<HTMLInputElement>('Mot de passe').form?.method).toBe('post')
+    console_.forEach((espion) => expect(espion).not.toHaveBeenCalled())
+  })
+})
+
+describe('Connexion acceptée', () => {
+  it('redirection_accueil', async () => {
+    simulerApi({ [MOI]: [echec(401), utilisateur], [CONNEXION]: [vide] })
+    afficherApplication('/connexion')
+    await envoyer()
+    expect(await screen.findByText(EMAIL)).toBeInTheDocument()
+  })
+
+  it.each([
+    ['statut_500', echec(500)],
+    ['reseau_coupe', reseauCoupe],
+  ])('lecture_session_%s_puis_nouvel_essai', async (_cas, panne) => {
+    const compterAppels = simulerApi({
+      [MOI]: [echec(401), panne, utilisateur],
+      [CONNEXION]: [vide],
+    })
+    afficherApplication('/connexion')
+    await envoyer()
+    fireEvent.click(await screen.findByRole('button', { name: 'Réessayer' }))
+    expect(await screen.findByText(EMAIL)).toBeInTheDocument()
+    expect(compterAppels(CONNEXION)).toBe(1)
+  })
+
+  it('lecture_session_statut_401', async () => {
+    simulerApi({ [MOI]: [echec(401)], [CONNEXION]: [vide] })
+    afficherApplication('/connexion')
+    await envoyer()
+    expect((await screen.findByRole('alert')).textContent).toMatch(/^Une erreur est survenue/)
+    expect(screen.getByRole('heading', { name: 'Connexion' })).toBeInTheDocument()
+  })
+})
+
+describe('Connexion refusée', () => {
+  it('statut_400', async () => {
+    const erreurs = [
+      { champ: 'email', message: "l'email n'est pas valide" },
+      { champ: 'email', message: "l'email ne doit pas dépasser 254 caractères" },
+      { champ: 'motDePasse', message: 'le mot de passe est obligatoire' },
+    ]
+    simulerApi({ [MOI]: [echec(401)], [CONNEXION]: [echec(400, { erreurs })] })
+    afficherApplication('/connexion')
+    await envoyer()
+    await screen.findByText("l'email n'est pas valide")
+    const email = screen.getByLabelText('Adresse e-mail')
+    expect(email).toBeInvalid()
+    expect(email).toHaveAccessibleDescription(
+      "l'email n'est pas valide l'email ne doit pas dépasser 254 caractères",
+    )
+    expect(screen.getByLabelText('Mot de passe')).toHaveAccessibleDescription(
+      'le mot de passe est obligatoire',
+    )
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    verifierSaisieConservee()
+  })
+
+  it.each([
+    ['statut_400_sans_erreurs', echec(400), 'Une erreur est survenue'],
+    [
+      'statut_400_champ_inconnu',
+      echec(400, { erreurs: [{ champ: 'autre', message: 'refusé' }] }),
+      'Une erreur est survenue',
+    ],
+    ['statut_401', echec(401, { detail: REFUS }), REFUS],
+    ['statut_403', echec(403), 'Une erreur est survenue'],
+    ['statut_500', echec(500), 'Une erreur est survenue'],
+    ['reseau_coupe', reseauCoupe, 'Une erreur est survenue'],
+  ])('%s', async (_cas, reponse, message) => {
+    simulerApi({ [MOI]: [echec(401)], [CONNEXION]: [reponse] })
+    afficherApplication('/connexion')
+    await envoyer()
+    expect(await screen.findByRole('alert')).toHaveTextContent(message)
+    verifierSaisieConservee()
+  })
+})
+
+describe('Message de session', () => {
+  async function expirerSession() {
+    simulerApi({
+      [MOI]: [utilisateur],
+      'GET /api/autre': [echec(401)],
+      [CONNEXION]: [echec(401, { detail: REFUS })],
+    })
+    afficherApplication('/')
+    await screen.findByText(EMAIL)
+    await act(() => get('/api/autre').catch(() => {}))
+    await screen.findByText('Votre session a expiré')
+  }
+
+  it('efface_au_nouvel_essai', async () => {
+    await expirerSession()
+    await envoyer()
+    expect(screen.queryByText('Votre session a expiré')).not.toBeInTheDocument()
+    await screen.findByText(REFUS)
+    expect(screen.getAllByRole('alert')).toHaveLength(1)
+  })
+
+  it('efface_au_changement_de_page', async () => {
+    await expirerSession()
+    fireEvent.click(screen.getByRole('link', { name: 'Créer un compte' }))
+    fireEvent.click(await screen.findByRole('link', { name: 'Se connecter' }))
+    await screen.findByRole('heading', { name: 'Connexion' })
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+})

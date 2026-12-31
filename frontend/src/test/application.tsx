@@ -1,0 +1,55 @@
+import { fireEvent, render, screen } from '@testing-library/react'
+import { StrictMode } from 'react'
+import { MemoryRouter } from 'react-router'
+import { vi } from 'vitest'
+import App from '../App'
+
+type Reponse = () => Response | Promise<Response>
+
+export const EMAIL = 'alice@exemple.fr'
+export const MOT_DE_PASSE = 'mot-de-passe-secret'
+
+export const vide = (): Response => new Response(null, { status: 204 })
+export const utilisateur = (): Response => Response.json({ email: EMAIL })
+export const echec =
+  (statut: number, corps: object = {}): Reponse =>
+  () =>
+    Response.json(corps, { status: statut })
+export const reseauCoupe: Reponse = () => Promise.reject(new TypeError('Failed to fetch'))
+export const sansReponse: Reponse = () => new Promise<Response>(() => {})
+
+/**
+ * Simule l'API : pour chaque « MÉTHODE chemin », les réponses successives, la dernière étant répétée.
+ * Renvoie le nombre d'appels reçus par une route.
+ */
+export function simulerApi(routes: Record<string, Reponse[]>) {
+  const appels: string[] = []
+  vi.stubGlobal('fetch', (chemin: string, requete: RequestInit) => {
+    // Premier effet de StrictMode, annulé aussitôt : il ne consomme pas de réponse
+    if (requete.signal?.aborted) return reseauCoupe()
+    const route = `${requete.method} ${chemin}`
+    const reponses = routes[route]
+    if (!reponses) throw new Error(`Appel inattendu : ${route}`)
+    const rang = appels.filter((appel) => appel === route).length
+    appels.push(route)
+    return Promise.resolve(reponses[Math.min(rang, reponses.length - 1)]())
+  })
+  return (route: string) => appels.filter((appel) => appel === route).length
+}
+
+export function afficherApplication(chemin: string, strict = false) {
+  const application = (
+    <MemoryRouter initialEntries={[chemin]}>
+      <App />
+    </MemoryRouter>
+  )
+  return render(strict ? <StrictMode>{application}</StrictMode> : application)
+}
+
+/** Remplit le formulaire affiché et renvoie son bouton d'envoi. */
+export async function remplirFormulaire(libelleBouton: string) {
+  const bouton = await screen.findByRole('button', { name: libelleBouton })
+  fireEvent.change(screen.getByLabelText('Adresse e-mail'), { target: { value: EMAIL } })
+  fireEvent.change(screen.getByLabelText('Mot de passe'), { target: { value: MOT_DE_PASSE } })
+  return bouton
+}

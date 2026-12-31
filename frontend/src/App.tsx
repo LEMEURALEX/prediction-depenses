@@ -1,29 +1,28 @@
-import { useEffect, useState } from 'react'
+import { Navigate, Route, Routes } from 'react-router'
+import FournisseurSession from './utilisateur/FournisseurSession'
+import PageAccueil from './utilisateur/PageAccueil'
+import PageConnexion from './utilisateur/PageConnexion'
+import PageInscription from './utilisateur/PageInscription'
+import RouteAnonyme from './utilisateur/RouteAnonyme'
+import RoutePrivee from './utilisateur/RoutePrivee'
+import VerificationSession from './utilisateur/VerificationSession'
 
 function App() {
-  const [message, setMessage] = useState('Chargement…')
-
-  useEffect(() => {
-    const controleur = new AbortController()
-    fetch('/api/utilisateurs/moi', { signal: controleur.signal })
-      .then((reponse) => {
-        if (reponse.ok) setMessage('Connecté')
-        else if (reponse.status === 401) setMessage('Non connecté')
-        // Réponse du proxy quand le backend est arrêté
-        else if (reponse.status === 502) setMessage('API injoignable')
-        else setMessage(`Erreur ${reponse.status}`)
-      })
-      .catch(() => {
-        if (!controleur.signal.aborted) setMessage('API injoignable')
-      })
-    return () => controleur.abort()
-  }, [])
-
   return (
-    <main>
-      <h1>Prédiction des dépenses</h1>
-      <p role="status">{message}</p>
-    </main>
+    <FournisseurSession>
+      <VerificationSession>
+        <Routes>
+          <Route element={<RoutePrivee />}>
+            <Route path="/" element={<PageAccueil />} />
+          </Route>
+          <Route element={<RouteAnonyme />}>
+            <Route path="/connexion" element={<PageConnexion />} />
+            <Route path="/inscription" element={<PageInscription />} />
+          </Route>
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </VerificationSession>
+    </FournisseurSession>
   )
 }
 
