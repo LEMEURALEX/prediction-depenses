@@ -21,7 +21,8 @@ const HISTORIQUE_JANVIER = 'GET /api/budget/historique?jusqua=2027-01&nombreMois
 const HISTORIQUE_FEVRIER = 'GET /api/budget/historique?jusqua=2027-02&nombreMois=6'
 const AUCUN_HISTORIQUE = "Pas encore d'historique"
 const DEPASSEMENT = 'Vos dépenses prévues dépassent vos revenus fixes'
-const INVITATION = 'Ajoutez un revenu fixe pour voir vos objectifs'
+const INVITATION =
+  'Vos revenus ponctuels ne sont pas comptés. Ajoutez un revenu fixe pour voir vos objectifs'
 const CALCUL =
   'Calcul : mouvements fixes du mois et moyenne de vos dépenses ponctuelles sur les trois mois ' +
   'précédents. Les revenus ponctuels ne sont pas comptés. Avec moins de trois mois complets de ' +

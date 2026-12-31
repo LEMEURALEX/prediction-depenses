@@ -52,7 +52,9 @@ function ProjectionDuMois({ mois }: { mois: string }) {
         ))}
       </ul>
       {budget.revenus === 0 && (
-        <p className={styles.invitation}>Ajoutez un revenu fixe pour voir vos objectifs</p>
+        <p className={styles.invitation}>
+          Vos revenus ponctuels ne sont pas comptés. Ajoutez un revenu fixe pour voir vos objectifs
+        </p>
       )}
     </>
   )
