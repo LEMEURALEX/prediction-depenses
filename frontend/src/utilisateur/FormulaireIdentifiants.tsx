@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type SubmitEvent } from 'react'
 import ChampFormulaire from './ChampFormulaire'
 import { AUCUNE_ERREUR, repartirErreurs, type ErreursFormulaire } from './erreursFormulaire'
 import type { ConnexionRequest } from './types'
@@ -24,7 +24,7 @@ function FormulaireIdentifiants({
   const [erreurs, setErreurs] = useState(AUCUNE_ERREUR)
   const [envoiEnCours, setEnvoiEnCours] = useState(false)
 
-  async function soumettre(evenement: FormEvent) {
+  async function soumettre(evenement: SubmitEvent<HTMLFormElement>) {
     evenement.preventDefault()
     setErreurs(AUCUNE_ERREUR)
     setEnvoiEnCours(true)

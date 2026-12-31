@@ -1,7 +1,8 @@
-import { fireEvent, screen } from '@testing-library/react'
+import { act, fireEvent, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   afficherApplication,
+  differer,
   echec,
   EMAIL,
   MOT_DE_PASSE,
@@ -140,5 +141,45 @@ describe('Inscription refusée', () => {
     await envoyer()
     expect(await screen.findByRole('alert')).toHaveTextContent('Une erreur est survenue')
     verifierSaisieConservee()
+  })
+})
+
+describe('Page quittée pendant une inscription', () => {
+  async function quitterPuisSeConnecter() {
+    fireEvent.click(screen.getByRole('link', { name: 'Se connecter' }))
+    fireEvent.click(await remplirFormulaire('Se connecter'))
+  }
+
+  it('connexion_refusee_entre_temps', async () => {
+    const inscription = differer(creation)
+    const compterAppels = simulerApi({
+      [MOI]: [echec(401)],
+      [INSCRIPTION]: [inscription.reponse],
+      [CONNEXION]: [echec(401, { detail: 'refus' })],
+    })
+    afficherApplication('/inscription')
+    await envoyer()
+    await quitterPuisSeConnecter()
+    await screen.findByText('refus')
+    await act(async () => inscription.repondre())
+    expect(screen.getByRole('alert')).toHaveTextContent('refus')
+    expect(screen.queryByText(COMPTE_CREE)).not.toBeInTheDocument()
+    expect(compterAppels(CONNEXION)).toBe(1)
+  })
+
+  it('connexion_acceptee_entre_temps', async () => {
+    const inscription = differer(creation)
+    const compterAppels = simulerApi({
+      [MOI]: [echec(401), utilisateur],
+      [INSCRIPTION]: [inscription.reponse],
+      [CONNEXION]: [vide, echec(500)],
+    })
+    afficherApplication('/inscription')
+    await envoyer()
+    await quitterPuisSeConnecter()
+    await screen.findByText(EMAIL)
+    await act(async () => inscription.repondre())
+    expect(screen.getByText(EMAIL)).toBeInTheDocument()
+    expect(compterAppels(CONNEXION)).toBe(1)
   })
 })

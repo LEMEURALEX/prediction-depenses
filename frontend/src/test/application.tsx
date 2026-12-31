@@ -18,6 +18,15 @@ export const echec =
 export const reseauCoupe: Reponse = () => Promise.reject(new TypeError('Failed to fetch'))
 export const sansReponse: Reponse = () => new Promise<Response>(() => {})
 
+/** Réponse envoyée seulement à l'appel de `repondre`. */
+export function differer(reponse: Reponse) {
+  let repondre = () => {}
+  const attente = new Promise<Response>((resolve) => {
+    repondre = () => resolve(reponse())
+  })
+  return { reponse: () => attente, repondre: () => repondre() }
+}
+
 /**
  * Simule l'API : pour chaque « MÉTHODE chemin », les réponses successives, la dernière étant répétée.
  * Renvoie le nombre d'appels reçus par une route.

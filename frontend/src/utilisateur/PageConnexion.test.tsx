@@ -1,8 +1,9 @@
-import { act, fireEvent, screen } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { get } from '../commun/api'
 import {
   afficherApplication,
+  differer,
   echec,
   EMAIL,
   MOT_DE_PASSE,
@@ -168,6 +169,23 @@ describe('Message de session', () => {
     await expirerSession()
     fireEvent.click(screen.getByRole('link', { name: 'Créer un compte' }))
     fireEvent.click(await screen.findByRole('link', { name: 'Se connecter' }))
+    await screen.findByRole('heading', { name: 'Connexion' })
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('absent_si_page_quittee_pendant_envoi', async () => {
+    const lecture = differer(echec(401))
+    const compterAppels = simulerApi({
+      [MOI]: [echec(401), lecture.reponse],
+      [CONNEXION]: [vide],
+    })
+    afficherApplication('/connexion')
+    await envoyer()
+    await waitFor(() => expect(compterAppels(MOI)).toBe(2))
+    fireEvent.click(screen.getByRole('link', { name: 'Créer un compte' }))
+    await screen.findByRole('heading', { name: 'Inscription' })
+    await act(async () => lecture.repondre())
+    fireEvent.click(screen.getByRole('link', { name: 'Se connecter' }))
     await screen.findByRole('heading', { name: 'Connexion' })
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
