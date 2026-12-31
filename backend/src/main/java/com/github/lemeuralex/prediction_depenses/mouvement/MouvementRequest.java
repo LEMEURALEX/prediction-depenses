@@ -1,5 +1,6 @@
 package com.github.lemeuralex.prediction_depenses.mouvement;
 
+import com.github.lemeuralex.prediction_depenses.commun.DateValide;
 import com.github.lemeuralex.prediction_depenses.mouvement.internal.CategorieCoherente;
 import com.github.lemeuralex.prediction_depenses.mouvement.internal.DateFinNonAnterieure;
 import com.github.lemeuralex.prediction_depenses.mouvement.internal.DateFinReserveeAuFixe;
@@ -32,7 +33,7 @@ public record MouvementRequest(
         @NotNull(message = "la récurrence est obligatoire") Recurrence recurrence,
         @Nullable Categorie categorie,
 
-        @NotNull(message = "la date du mouvement est obligatoire")
+        @NotNull(message = "la date du mouvement est obligatoire") @DateValide
         LocalDate dateMouvement,
 
-        @Nullable LocalDate dateFin) {}
+        @Nullable @DateValide LocalDate dateFin) {}
