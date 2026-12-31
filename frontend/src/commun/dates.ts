@@ -11,6 +11,7 @@ const formatMois = new Intl.DateTimeFormat('fr-FR', {
   year: 'numeric',
   timeZone: 'UTC',
 })
+const formatMoisCourt = new Intl.DateTimeFormat('fr-FR', { month: 'short', timeZone: 'UTC' })
 const formatDate = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeZone: 'UTC' })
 
 /** Date du jour, à l'heure locale. */
@@ -40,6 +41,11 @@ export function decalerMois(mois: string, decalage: number): string {
 /** Exemple : « décembre 2026 ». */
 export function formaterMois(mois: string): string {
   return formatMois.format(new Date(`${mois}-01T00:00:00Z`))
+}
+
+/** Mois sans l'année. Exemple : « déc. ». */
+export function formaterMoisCourt(mois: string): string {
+  return formatMoisCourt.format(new Date(`${mois}-01T00:00:00Z`))
 }
 
 /** Exemple : « 1er décembre 2026 ». */

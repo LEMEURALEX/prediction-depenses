@@ -1,5 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { decalerMois, formaterDate, formaterMois, lireDateDuJour, lireMois } from './dates'
+import {
+  decalerMois,
+  formaterDate,
+  formaterMois,
+  formaterMoisCourt,
+  lireDateDuJour,
+  lireMois,
+} from './dates'
 
 function figerInstant(instant: string) {
   vi.useFakeTimers({ toFake: ['Date'], now: new Date(instant) })
@@ -22,6 +29,7 @@ describe('Fuseau horaire', () => {
     expect(new Date().getTimezoneOffset()).toBe(decalage)
     expect(formaterDate('2026-12-01')).toBe('1er décembre 2026')
     expect(formaterMois('2026-12')).toBe('décembre 2026')
+    expect(formaterMoisCourt('2026-12')).toBe('déc.')
     expect(lireDateDuJour()).toBe(dateDuJour)
     expect(lireMois(null)).toBe(dateDuJour.slice(0, 7))
   })

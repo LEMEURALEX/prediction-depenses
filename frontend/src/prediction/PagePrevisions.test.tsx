@@ -9,13 +9,17 @@ import {
   simulerApi,
   utilisateur,
 } from '../test/application'
-import { BUDGET_VIDE } from '../test/budget'
+import { BUDGET_VIDE, HISTORIQUE, HISTORIQUE_VIDE } from '../test/budget'
 import { PREDICTION } from '../test/prediction'
 
 const MOI = 'GET /api/utilisateurs/moi'
 const JANVIER = 'GET /api/prediction/2027-01'
 const FEVRIER = 'GET /api/prediction/2027-02'
 const MARS = 'GET /api/prediction/2027-03'
+const HISTORIQUE_DECEMBRE = 'GET /api/budget/historique?jusqua=2026-12&nombreMois=6'
+const HISTORIQUE_JANVIER = 'GET /api/budget/historique?jusqua=2027-01&nombreMois=6'
+const HISTORIQUE_FEVRIER = 'GET /api/budget/historique?jusqua=2027-02&nombreMois=6'
+const AUCUN_HISTORIQUE = "Pas encore d'historique"
 const DEPASSEMENT = 'Vos dépenses prévues dépassent vos revenus fixes'
 const INVITATION = 'Ajoutez un revenu fixe pour voir vos objectifs'
 const CALCUL =
@@ -129,6 +133,8 @@ describe('Projection', () => {
     expect(section.queryByText(CALCUL)).not.toBeInTheDocument()
     const chemins = vi.mocked(fetch).mock.calls.map(([chemin]) => String(chemin))
     expect(chemins.filter((chemin) => chemin.startsWith('/api/prediction'))).toEqual([])
+    expect(chemins).toContain('/api/budget/historique?jusqua=2100-12&nombreMois=6')
+    expect(await screen.findByText(AUCUN_HISTORIQUE)).toBeInTheDocument()
   })
 })
 
@@ -146,7 +152,146 @@ describe('Texte de calcul', () => {
   })
 })
 
+describe('Historique', () => {
+  async function ouvrirHistorique(historique: BudgetMensuel[]) {
+    simulerApi({
+      [MOI]: [utilisateur],
+      [HISTORIQUE_DECEMBRE]: [() => Response.json(historique)],
+    })
+    afficherApplication('/previsions?mois=2026-12')
+    const section = await trouverSection('Historique')
+    await waitFor(() => expect(within(section).queryByRole('status')).not.toBeInTheDocument())
+    return section
+  }
+
+  it('chiffres', async () => {
+    const section = within(await ouvrirHistorique(HISTORIQUE))
+    expect(section.getByText('Voir les chiffres')).toBeInTheDocument()
+    // « hidden » : le tableau est replié
+    const lignes = section
+      .getAllByRole('row', { hidden: true })
+      .map((ligne) => Array.from(ligne.children, (cellule) => cellule.textContent))
+    expect(lignes).toHaveLength(7)
+    expect(lignes[0]).toEqual(['Mois', 'Revenus', 'Besoins', 'Envies', 'Épargne', 'Reste'])
+    expect(lignes[1][0]).toBe('juillet 2026')
+    expect(lignes[6].map((texte) => texte?.replace(/\s/g, ' '))).toEqual([
+      'décembre 2026',
+      '100,00 €',
+      '60,00 €',
+      '50,00 €',
+      '20,00 €',
+      '−30,00 €',
+    ])
+  })
+
+  it('graphique_masque_aux_lecteurs_ecran', async () => {
+    const section = await ouvrirHistorique(HISTORIQUE)
+    const graphique = section.querySelector('svg')
+    expect(graphique).toHaveAttribute('aria-hidden', 'true')
+    const etiquettes = Array.from(graphique?.querySelectorAll('text') ?? [], (e) => e.textContent)
+    expect(etiquettes).toEqual([
+      ...['juil.', '2026', 'août', '2026', 'sept.', '2026'],
+      ...['oct.', '2026', 'nov.', '2026', 'déc.', '2026'],
+    ])
+    expect(graphique?.outerHTML).not.toMatch(/NaN|Infinity/)
+  })
+
+  it('legende', async () => {
+    const section = within(await ouvrirHistorique(HISTORIQUE))
+    expect(section.getAllByRole('listitem').map((element) => element.textContent)).toEqual([
+      'Besoins (en bas)',
+      'Envies (au milieu)',
+      'Épargne (en haut)',
+      'Revenus (trait)',
+    ])
+  })
+
+  it('six_mois_a_zero', async () => {
+    const section = await ouvrirHistorique(HISTORIQUE_VIDE)
+    expect(within(section).getByText(AUCUN_HISTORIQUE)).toBeInTheDocument()
+    expect(section.querySelector('svg')).toBeNull()
+    expect(within(section).queryByText('Voir les chiffres')).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['revenus_seuls', { revenus: 10 }],
+    ['depenses_seules', { reel: { besoin: 0, envie: 0, epargne: 10 } }],
+  ])('un_seul_mois_avec_%s', async (_cas, changement) => {
+    const section = await ouvrirHistorique([
+      ...HISTORIQUE_VIDE.slice(1),
+      { ...BUDGET_VIDE, ...changement },
+    ])
+    expect(section.querySelector('svg')).not.toBeNull()
+    expect(within(section).queryByText(AUCUN_HISTORIQUE)).not.toBeInTheDocument()
+  })
+})
+
 describe('Lecture', () => {
+  it('echec_projection_seule', async () => {
+    const compterAppels = simulerApi({
+      [MOI]: [utilisateur],
+      [JANVIER]: [echec(500), prediction()],
+      [HISTORIQUE_DECEMBRE]: [() => Response.json(HISTORIQUE)],
+    })
+    afficherApplication('/previsions?mois=2026-12')
+    expect(await screen.findByText('Voir les chiffres')).toBeInTheDocument()
+    const projection = within(await trouverSection(/^Projection/))
+    fireEvent.click(await projection.findByRole('button', { name: 'Réessayer' }))
+    expect(await projection.findByText('Reste prévu')).toBeInTheDocument()
+    expect(screen.getByText('Voir les chiffres')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(compterAppels(JANVIER)).toBe(2)
+    expect(compterAppels(HISTORIQUE_DECEMBRE)).toBe(1)
+  })
+
+  it('echec_historique_seul', async () => {
+    const compterAppels = simulerApi({
+      [MOI]: [utilisateur],
+      [JANVIER]: [prediction()],
+      [HISTORIQUE_DECEMBRE]: [echec(500), () => Response.json(HISTORIQUE)],
+    })
+    afficherApplication('/previsions?mois=2026-12')
+    expect(await screen.findByText('Reste prévu')).toBeInTheDocument()
+    const historique = within(await trouverSection('Historique'))
+    fireEvent.click(await historique.findByRole('button', { name: 'Réessayer' }))
+    expect(await historique.findByText('Voir les chiffres')).toBeInTheDocument()
+    expect(screen.getByText('Reste prévu')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(compterAppels(JANVIER)).toBe(1)
+    expect(compterAppels(HISTORIQUE_DECEMBRE)).toBe(2)
+  })
+
+  it('session_expiree', async () => {
+    simulerApi({
+      [MOI]: [utilisateur],
+      [JANVIER]: [echec(401)],
+      [HISTORIQUE_DECEMBRE]: [echec(401)],
+    })
+    afficherApplication('/previsions?mois=2026-12')
+    expect(await screen.findByRole('heading', { name: 'Connexion' })).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent('Votre session a expiré')
+  })
+
+  it('historiques_en_desordre', async () => {
+    const janvier = differer(() => Response.json(HISTORIQUE))
+    const fevrier = differer(() => Response.json(HISTORIQUE_VIDE))
+    const compterAppels = simulerApi({
+      [MOI]: [utilisateur],
+      [HISTORIQUE_JANVIER]: [janvier.reponse],
+      [HISTORIQUE_FEVRIER]: [fevrier.reponse],
+    })
+    afficherApplication('/previsions?mois=2026-12')
+    const suivant = await screen.findByRole('button', { name: 'Mois suivant' })
+    fireEvent.click(suivant)
+    fireEvent.click(suivant)
+    await waitFor(() => expect(compterAppels(HISTORIQUE_FEVRIER)).toBe(1))
+    expect(compterAppels(HISTORIQUE_JANVIER)).toBe(1)
+    await act(async () => fevrier.repondre())
+    await act(async () => janvier.repondre())
+    expect(screen.getByText(AUCUN_HISTORIQUE)).toBeInTheDocument()
+    expect(screen.queryByText('Voir les chiffres')).not.toBeInTheDocument()
+  })
+
   it('projections_en_desordre', async () => {
     const fevrier = differer(prediction({ reste: 1 }))
     const mars = differer(prediction({ reste: 2 }))

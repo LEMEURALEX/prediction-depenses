@@ -1,4 +1,5 @@
 import { useSearchParams } from 'react-router'
+import Historique from '../budget/Historique'
 import { lireMois } from '../commun/dates'
 import SelecteurMois from '../commun/SelecteurMois'
 import Projection from './Projection'
@@ -12,6 +13,7 @@ function PagePrevisions() {
       <h1>Prévisions</h1>
       <SelecteurMois mois={mois} changer={(nouveau) => setParametres({ mois: nouveau })} />
       <Projection mois={mois} />
+      <Historique mois={mois} />
     </main>
   )
 }
