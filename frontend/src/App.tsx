@@ -9,6 +9,8 @@ function App() {
       .then((reponse) => {
         if (reponse.ok) setMessage('Connecté')
         else if (reponse.status === 401) setMessage('Non connecté')
+        // Réponse du proxy quand le backend est arrêté
+        else if (reponse.status === 502) setMessage('API injoignable')
         else setMessage(`Erreur ${reponse.status}`)
       })
       .catch(() => {

@@ -9,6 +9,7 @@ describe('App', () => {
     [200, 'Connecté'],
     [401, 'Non connecté'],
     [500, 'Erreur 500'],
+    [502, 'API injoignable'],
   ])('reponse_%i', async (statut, message) => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('{}', { status: statut })))
     render(<App />)
