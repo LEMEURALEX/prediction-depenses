@@ -4,6 +4,7 @@ import PageCreationMouvement from './mouvement/PageCreationMouvement'
 import PageModificationMouvement from './mouvement/PageModificationMouvement'
 import PageMouvements from './mouvement/PageMouvements'
 import Navigation from './Navigation'
+import PagePrevisions from './prediction/PagePrevisions'
 import FournisseurSession from './utilisateur/FournisseurSession'
 import PageConnexion from './utilisateur/PageConnexion'
 import PageInscription from './utilisateur/PageInscription'
@@ -23,6 +24,7 @@ function App() {
               <Route path="/mouvements" element={<PageMouvements />} />
               <Route path="/mouvements/nouveau" element={<PageCreationMouvement />} />
               <Route path="/mouvements/:id/modifier" element={<PageModificationMouvement />} />
+              <Route path="/previsions" element={<PagePrevisions />} />
             </Route>
           </Route>
           <Route element={<RouteAnonyme />}>
