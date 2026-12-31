@@ -122,6 +122,13 @@ a {
   cursor: pointer;
 }
 
+/* Lien présenté comme un bouton */
+a.bouton {
+  display: grid;
+  place-items: center;
+  text-decoration: none;
+}
+
 .bouton-secondaire {
   background: var(--surface-haute);
   color: var(--texte);

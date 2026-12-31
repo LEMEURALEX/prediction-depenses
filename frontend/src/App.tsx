@@ -1,4 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router'
+import PageCreationMouvement from './mouvement/PageCreationMouvement'
 import PageMouvements from './mouvement/PageMouvements'
 import FournisseurSession from './utilisateur/FournisseurSession'
 import PageConnexion from './utilisateur/PageConnexion'
@@ -15,6 +16,7 @@ function App() {
           <Route element={<RoutePrivee />}>
             <Route path="/" element={<Navigate to="/mouvements" replace />} />
             <Route path="/mouvements" element={<PageMouvements />} />
+            <Route path="/mouvements/nouveau" element={<PageCreationMouvement />} />
           </Route>
           <Route element={<RouteAnonyme />}>
             <Route path="/connexion" element={<PageConnexion />} />

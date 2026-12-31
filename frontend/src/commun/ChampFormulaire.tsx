@@ -1,34 +1,16 @@
-import { useId, type ComponentProps } from 'react'
+import type { ComponentProps } from 'react'
+import CadreChamp from './CadreChamp'
 
 interface Proprietes extends Omit<ComponentProps<'input'>, 'id'> {
   libelle: string
   erreurs?: string[]
 }
 
-function ChampFormulaire({ libelle, erreurs = [], ...proprietes }: Proprietes) {
-  const id = useId()
-  const idErreurs = `${id}-erreurs`
-  const enErreur = erreurs.length > 0
-
+function ChampFormulaire({ libelle, erreurs, ...proprietes }: Proprietes) {
   return (
-    <div className="champ">
-      <label htmlFor={id}>{libelle}</label>
-      <input
-        {...proprietes}
-        id={id}
-        aria-invalid={enErreur}
-        aria-describedby={enErreur ? idErreurs : undefined}
-      />
-      {enErreur && (
-        <div id={idErreurs}>
-          {erreurs.map((erreur) => (
-            <p className="champ-erreur" key={erreur}>
-              {erreur}
-            </p>
-          ))}
-        </div>
-      )}
-    </div>
+    <CadreChamp libelle={libelle} erreurs={erreurs}>
+      {(attributs) => <input {...proprietes} {...attributs} />}
+    </CadreChamp>
   )
 }
 

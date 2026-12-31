@@ -1,5 +1,6 @@
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { decalerMois, DERNIER_MOIS, formaterMois, lireMois, PREMIER_MOIS } from '../commun/dates'
+import { cheminCreation } from './chemins'
 import ListeMouvements from './ListeMouvements'
 import styles from './PageMouvements.module.css'
 
@@ -37,6 +38,9 @@ function PageMouvements() {
           ›
         </button>
       </div>
+      <Link className="bouton" to={cheminCreation(mois)}>
+        Ajouter un mouvement
+      </Link>
       <ListeMouvements key={mois} mois={mois} />
     </main>
   )

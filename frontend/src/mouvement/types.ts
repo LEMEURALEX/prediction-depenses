@@ -12,3 +12,14 @@ export interface MouvementResponse {
   dateMouvement: string
   dateFin: string | null
 }
+
+/** `montant` et `dateMouvement` : null si le champ est vide, l'API le refuse avec son message. */
+export interface MouvementRequest {
+  libelle: string
+  montant: number | null
+  sens: Sens
+  recurrence: Recurrence
+  categorie: Categorie | null
+  dateMouvement: string | null
+  dateFin: string | null
+}

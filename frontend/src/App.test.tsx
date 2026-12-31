@@ -14,7 +14,7 @@ const MOI = 'GET /api/utilisateurs/moi'
 afterEach(() => vi.unstubAllGlobals())
 
 describe('Navigation', () => {
-  it.each(['/', '/inconnue', '/mouvements'])('sans_connexion_%s', async (chemin) => {
+  it.each(['/', '/inconnue', '/mouvements', '/mouvements/nouveau'])('sans_connexion_%s', async (chemin) => {
     simulerApi({ [MOI]: [echec(401)] })
     afficherApplication(chemin)
     expect(await screen.findByRole('heading', { name: 'Connexion' })).toBeInTheDocument()

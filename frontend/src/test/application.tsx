@@ -37,7 +37,7 @@ export function differer(reponse: Reponse) {
  */
 export function simulerApi(routes: Record<string, Reponse[]>) {
   const appels: string[] = []
-  vi.stubGlobal('fetch', (chemin: string, requete: RequestInit) => {
+  vi.stubGlobal('fetch', vi.fn((chemin: string, requete: RequestInit) => {
     // Premier effet de StrictMode, annulé aussitôt : il ne consomme pas de réponse
     if (requete.signal?.aborted) return reseauCoupe()
     const route = `${requete.method} ${chemin}`
@@ -46,8 +46,17 @@ export function simulerApi(routes: Record<string, Reponse[]>) {
     const rang = appels.filter((appel) => appel === route).length
     appels.push(route)
     return Promise.resolve(reponses[Math.min(rang, reponses.length - 1)]())
-  })
+  }))
   return (route: string) => appels.filter((appel) => appel === route).length
+}
+
+/** Corps JSON du dernier appel reçu par une route. */
+export function lireCorpsEnvoye(route: string): unknown {
+  const appel = vi
+    .mocked(fetch)
+    .mock.calls.findLast(([chemin, requete]) => `${requete?.method} ${String(chemin)}` === route)
+  if (!appel) throw new Error(`Aucun appel : ${route}`)
+  return JSON.parse(String(appel[1]?.body))
 }
 
 export function afficherApplication(chemin: string, strict = false) {
