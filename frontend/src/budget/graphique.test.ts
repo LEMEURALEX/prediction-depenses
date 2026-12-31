@@ -43,7 +43,7 @@ describe('Barres', () => {
     })
   })
 
-  it('meme_echelle_pour_tous_les_mois', () => {
+  it('echelle_commune_entre_mois', () => {
     const barres = calculerBarres([createBudget(1000, 500, 0, 0), createBudget(4000, 500, 0, 0)], 100)
     expect(barres.map(({ revenus }) => revenus)).toEqual([25, 100])
     expect(barres.map(({ segments }) => segments[0].haut)).toEqual([12.5, 12.5])

@@ -24,7 +24,7 @@ function verifierOngletActif(actif: string) {
 }
 
 describe('Onglets', () => {
-  it('mois_conserve_entre_les_trois_onglets', async () => {
+  it('mois_conserve_entre_onglets', async () => {
     simulerApi({ [MOI]: [utilisateur] })
     afficherApplication('/budget?mois=2026-03')
     await verifierPage('Budget', 'mars 2026')

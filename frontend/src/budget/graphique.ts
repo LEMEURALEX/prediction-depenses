@@ -1,9 +1,9 @@
 import type { BudgetMensuel, Repartition } from './types'
 
 /** Espace entre deux segments empilés. */
-export const ESPACE = 2
+const ESPACE = 2
 /** Hauteur d'un montant non nul trop petit pour être visible à l'échelle. */
-export const HAUTEUR_MIN = 1
+const HAUTEUR_MIN = 1
 
 /** Ordre d'empilement, du bas vers le haut. */
 const CATEGORIES = ['besoin', 'envie', 'epargne'] as const

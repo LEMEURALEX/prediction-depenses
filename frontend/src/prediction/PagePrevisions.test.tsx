@@ -216,7 +216,7 @@ describe('Historique', () => {
   it.each([
     ['revenus_seuls', { revenus: 10 }],
     ['depenses_seules', { reel: { besoin: 0, envie: 0, epargne: 10 } }],
-  ])('un_seul_mois_avec_%s', async (_cas, changement) => {
+  ])('mois_isole_avec_%s', async (_cas, changement) => {
     const section = await ouvrirHistorique([
       ...HISTORIQUE_VIDE.slice(1),
       { ...BUDGET_VIDE, ...changement },
