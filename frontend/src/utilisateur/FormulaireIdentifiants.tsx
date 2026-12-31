@@ -1,6 +1,6 @@
 import { useState, type SubmitEvent } from 'react'
-import ChampFormulaire from './ChampFormulaire'
-import { AUCUNE_ERREUR, repartirErreurs, type ErreursFormulaire } from './erreursFormulaire'
+import ChampFormulaire from '../commun/ChampFormulaire'
+import { AUCUNE_ERREUR, repartirErreurs, type ErreursFormulaire } from '../commun/erreursFormulaire'
 import type { ConnexionRequest } from './types'
 
 interface Proprietes {

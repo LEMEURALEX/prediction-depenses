@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { useSession } from './contexteSession'
-import { MESSAGE_GENERAL } from './erreursFormulaire'
+import { MESSAGE_GENERAL } from '../commun/erreursFormulaire'
 
 /** N'affiche aucune page tant que l'état de la session est inconnu. */
 function VerificationSession({ children }: { children: ReactNode }) {

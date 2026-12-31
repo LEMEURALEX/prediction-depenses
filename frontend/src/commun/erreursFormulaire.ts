@@ -1,4 +1,4 @@
-import { ErreurApi } from '../commun/api'
+import { ErreurApi } from './api'
 
 export const MESSAGE_GENERAL = 'Une erreur est survenue. Veuillez réessayer plus tard.'
 

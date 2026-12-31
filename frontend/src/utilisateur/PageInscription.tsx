@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { Link } from 'react-router'
 import { ErreurApi } from '../commun/api'
 import { useSession } from './contexteSession'
-import type { ErreursFormulaire } from './erreursFormulaire'
+import type { ErreursFormulaire } from '../commun/erreursFormulaire'
 import FormulaireIdentifiants from './FormulaireIdentifiants'
 
 function traduireErreur(erreur: unknown): ErreursFormulaire | null {

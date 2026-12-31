@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useSession } from './contexteSession'
-import { MESSAGE_GENERAL } from './erreursFormulaire'
+import { MESSAGE_GENERAL } from '../commun/erreursFormulaire'
 
 /** Page provisoire, en attendant l'écran des mouvements. */
 function PageAccueil() {
