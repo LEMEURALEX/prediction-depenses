@@ -9,23 +9,13 @@ import {
   simulerApi,
   utilisateur,
 } from '../test/application'
+import { COURSES } from '../test/mouvement'
 import type { MouvementResponse } from './types'
 
 const MOI = 'GET /api/utilisateurs/moi'
 const DECEMBRE = 'GET /api/mouvements?mois=2026-12'
 const JANVIER = 'GET /api/mouvements?mois=2027-01'
 const FEVRIER = 'GET /api/mouvements?mois=2027-02'
-
-const COURSES: MouvementResponse = {
-  id: 1,
-  libelle: 'Courses',
-  montant: 1234.5,
-  sens: 'DEPENSE',
-  recurrence: 'PONCTUEL',
-  categorie: 'BESOIN',
-  dateMouvement: '2026-12-01',
-  dateFin: null,
-}
 
 const liste =
   (...mouvements: MouvementResponse[]) =>
@@ -125,8 +115,8 @@ describe('Liste', () => {
     const attendus = [
       ['Salaire', '+2 000,00 €', 'Chaque mois'],
       ['Abonnement', '−9,99 €', 'Envie', "Chaque mois, jusqu'au 1er mars 2027"],
-      ['Courses', '−1 234,50 €', 'Besoin', '1er décembre 2026'],
-      ['Livret', '−1 234,50 €', 'Épargne', '1er décembre 2026'],
+      ['Courses', '−12,50 €', 'Besoin', '1er décembre 2026'],
+      ['Livret', '−12,50 €', 'Épargne', '1er décembre 2026'],
     ]
     expect(lignes).toHaveLength(attendus.length)
     attendus.forEach((textes, rang) =>

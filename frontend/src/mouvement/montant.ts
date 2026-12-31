@@ -29,3 +29,8 @@ function compterChiffres(nombre: string): number {
   const utile = nombre.includes('.') ? nombre.replace(/0+$/, '') : nombre
   return utile.replace(/[+\-.]/g, '').replace(/^0+/, '').length
 }
+
+/** Montant tel qu'il serait saisi : « 12,50 ». */
+export function ecrireMontant(montant: number): string {
+  return montant.toFixed(2).replace('.', ',')
+}

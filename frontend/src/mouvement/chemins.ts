@@ -6,3 +6,7 @@ export function cheminListe(mois: string): string {
 export function cheminCreation(mois: string): string {
   return `/mouvements/nouveau?mois=${mois}`
 }
+
+export function cheminModification(id: number | null, mois: string): string {
+  return `/mouvements/${id}/modifier?mois=${mois}`
+}

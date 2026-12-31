@@ -1,6 +1,8 @@
+import { Link } from 'react-router'
 import { formaterDate } from '../commun/dates'
 import EchecLecture from '../commun/EchecLecture'
 import { useLecture } from '../commun/useLecture'
+import { cheminModification } from './chemins'
 import { LIBELLES_CATEGORIE } from './libelles'
 import styles from './ListeMouvements.module.css'
 import { formaterMontant } from './montant'
@@ -23,7 +25,9 @@ function ListeMouvements({ mois }: { mois: string }) {
     <ul className={styles.liste}>
       {etat.donnees.map((mouvement) => (
         <li className={`carte ${styles.ligne}`} key={mouvement.id}>
-          <span className={styles.libelle}>{mouvement.libelle}</span>
+          <Link className={styles.libelle} to={cheminModification(mouvement.id, mois)}>
+            {mouvement.libelle}
+          </Link>
           <span className={`montant ${mouvement.sens === 'ENTREE' ? styles.entree : ''}`}>
             {formaterMontant(mouvement.montant, mouvement.sens)}
           </span>
