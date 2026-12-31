@@ -1,0 +1,24 @@
+.reste {
+  display: grid;
+  gap: 4px;
+}
+
+.discret {
+  margin: 0;
+  color: var(--texte-discret);
+}
+
+.negatif {
+  color: var(--erreur);
+}
+
+.categories {
+  display: grid;
+  gap: 24px;
+  margin: 0;
+  list-style: none;
+}
+
+.invitation {
+  margin: 0;
+}

@@ -3,6 +3,7 @@ import { StrictMode } from 'react'
 import { MemoryRouter } from 'react-router'
 import { vi } from 'vitest'
 import App from '../App'
+import { BUDGET_VIDE } from './budget'
 
 type Reponse = () => Response | Promise<Response>
 
@@ -18,8 +19,11 @@ export const echec =
 export const reseauCoupe: Reponse = () => Promise.reject(new TypeError('Failed to fetch'))
 export const sansReponse: Reponse = () => new Promise<Response>(() => {})
 
-const LISTE_DU_MOIS = 'GET /api/mouvements?mois='
-const listeVide: Reponse = () => Response.json([])
+/** Réponses des pages affichées par toute session ouverte. */
+const REPONSES_PAR_DEFAUT: [debut: string, reponse: Reponse][] = [
+  ['GET /api/mouvements?mois=', () => Response.json([])],
+  ['GET /api/budget/', () => Response.json(BUDGET_VIDE)],
+]
 
 /** Réponse envoyée seulement à l'appel de `repondre`. */
 export function differer(reponse: Reponse) {
@@ -32,7 +36,7 @@ export function differer(reponse: Reponse) {
 
 /**
  * Simule l'API : pour chaque « MÉTHODE chemin », les réponses successives, la dernière étant répétée.
- * Sans réponse prévue, la liste des mouvements d'un mois est vide : toute session ouverte l'affiche.
+ * Sans réponse prévue, la liste des mouvements et le budget d'un mois sont vides.
  * Renvoie le nombre d'appels reçus par une route.
  */
 export function simulerApi(routes: Record<string, Reponse[]>) {
@@ -41,7 +45,8 @@ export function simulerApi(routes: Record<string, Reponse[]>) {
     // Premier effet de StrictMode, annulé aussitôt : il ne consomme pas de réponse
     if (requete.signal?.aborted) return reseauCoupe()
     const route = `${requete.method} ${chemin}`
-    const reponses = routes[route] ?? (route.startsWith(LISTE_DU_MOIS) ? [listeVide] : undefined)
+    const parDefaut = REPONSES_PAR_DEFAUT.find(([debut]) => route.startsWith(debut))
+    const reponses = routes[route] ?? (parDefaut ? [parDefaut[1]] : undefined)
     if (!reponses) throw new Error(`Appel inattendu : ${route}`)
     const rang = appels.filter((appel) => appel === route).length
     appels.push(route)
