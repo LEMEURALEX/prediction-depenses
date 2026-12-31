@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { useNavigate } from 'react-router'
 import { ecouterSessionExpiree, ErreurApi, get, post } from '../commun/api'
 import { ContexteSession, type EtatSession, type Session } from './contexteSession'
-import { MESSAGE_GENERAL } from './erreursFormulaire'
+import { MESSAGE_GENERAL } from '../commun/erreursFormulaire'
 import type { UtilisateurResponse } from './types'
 
 const SANS_SIGNALEMENT = { ignorerSessionExpiree: true }

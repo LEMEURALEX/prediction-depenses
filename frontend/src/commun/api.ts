@@ -46,6 +46,28 @@ export function post<T = void>(
   corps?: unknown,
   options: OptionsAppel = {},
 ): Promise<T> {
+  return ecrire<T>('POST', chemin, corps, options)
+}
+
+export function put<T = void>(
+  chemin: string,
+  corps: unknown,
+  options: OptionsAppel = {},
+): Promise<T> {
+  return ecrire<T>('PUT', chemin, corps, options)
+}
+
+/** Envoie un DELETE : `delete` est un mot réservé. */
+export function supprimer(chemin: string, options: OptionsAppel = {}): Promise<void> {
+  return ecrire('DELETE', chemin, undefined, options)
+}
+
+function ecrire<T>(
+  methode: 'POST' | 'PUT' | 'DELETE',
+  chemin: string,
+  corps: unknown,
+  options: OptionsAppel,
+): Promise<T> {
   const entetes = new Headers()
   // Lu à chaque envoi : le backend peut avoir renouvelé le jeton
   const jetonCsrf = lireCookie('XSRF-TOKEN')
@@ -54,7 +76,7 @@ export function post<T = void>(
 
   return appeler<T>(
     chemin,
-    { method: 'POST', headers: entetes, body: corps === undefined ? undefined : JSON.stringify(corps) },
+    { method: methode, headers: entetes, body: corps === undefined ? undefined : JSON.stringify(corps) },
     options,
   )
 }

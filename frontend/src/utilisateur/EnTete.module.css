@@ -1,0 +1,24 @@
+.entete {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 12px;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: var(--espace) var(--espace) 0;
+}
+
+.identite {
+  display: grid;
+  min-width: 0;
+}
+
+.email {
+  color: var(--texte-discret);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.erreur {
+  grid-column: 1 / -1;
+}

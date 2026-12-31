@@ -14,7 +14,13 @@ const MOI = 'GET /api/utilisateurs/moi'
 afterEach(() => vi.unstubAllGlobals())
 
 describe('Navigation', () => {
-  it.each(['/', '/inconnue'])('sans_connexion_%s', async (chemin) => {
+  it.each([
+    '/',
+    '/inconnue',
+    '/mouvements',
+    '/mouvements/nouveau',
+    '/mouvements/1/modifier',
+  ])('sans_connexion_%s', async (chemin) => {
     simulerApi({ [MOI]: [echec(401)] })
     afficherApplication(chemin)
     expect(await screen.findByRole('heading', { name: 'Connexion' })).toBeInTheDocument()
@@ -24,7 +30,8 @@ describe('Navigation', () => {
   it.each(['/', '/connexion', '/inscription', '/inconnue'])('deja_connecte_%s', async (chemin) => {
     simulerApi({ [MOI]: [utilisateur] })
     afficherApplication(chemin)
-    expect(await screen.findByText(EMAIL)).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Mouvements' })).toBeInTheDocument()
+    expect(screen.getByText(EMAIL)).toBeInTheDocument()
   })
 
   it('mode_strict', async () => {

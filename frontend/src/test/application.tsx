@@ -18,6 +18,9 @@ export const echec =
 export const reseauCoupe: Reponse = () => Promise.reject(new TypeError('Failed to fetch'))
 export const sansReponse: Reponse = () => new Promise<Response>(() => {})
 
+const LISTE_DU_MOIS = 'GET /api/mouvements?mois='
+const listeVide: Reponse = () => Response.json([])
+
 /** Réponse envoyée seulement à l'appel de `repondre`. */
 export function differer(reponse: Reponse) {
   let repondre = () => {}
@@ -29,21 +32,31 @@ export function differer(reponse: Reponse) {
 
 /**
  * Simule l'API : pour chaque « MÉTHODE chemin », les réponses successives, la dernière étant répétée.
+ * Sans réponse prévue, la liste des mouvements d'un mois est vide : toute session ouverte l'affiche.
  * Renvoie le nombre d'appels reçus par une route.
  */
 export function simulerApi(routes: Record<string, Reponse[]>) {
   const appels: string[] = []
-  vi.stubGlobal('fetch', (chemin: string, requete: RequestInit) => {
+  vi.stubGlobal('fetch', vi.fn((chemin: string, requete: RequestInit) => {
     // Premier effet de StrictMode, annulé aussitôt : il ne consomme pas de réponse
     if (requete.signal?.aborted) return reseauCoupe()
     const route = `${requete.method} ${chemin}`
-    const reponses = routes[route]
+    const reponses = routes[route] ?? (route.startsWith(LISTE_DU_MOIS) ? [listeVide] : undefined)
     if (!reponses) throw new Error(`Appel inattendu : ${route}`)
     const rang = appels.filter((appel) => appel === route).length
     appels.push(route)
     return Promise.resolve(reponses[Math.min(rang, reponses.length - 1)]())
-  })
+  }))
   return (route: string) => appels.filter((appel) => appel === route).length
+}
+
+/** Corps JSON du dernier appel reçu par une route. */
+export function lireCorpsEnvoye(route: string): unknown {
+  const appel = vi
+    .mocked(fetch)
+    .mock.calls.findLast(([chemin, requete]) => `${requete?.method} ${String(chemin)}` === route)
+  if (!appel) throw new Error(`Aucun appel : ${route}`)
+  return JSON.parse(String(appel[1]?.body))
 }
 
 export function afficherApplication(chemin: string, strict = false) {

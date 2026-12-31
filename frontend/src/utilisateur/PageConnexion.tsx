@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 import { ErreurApi } from '../commun/api'
 import { useSession } from './contexteSession'
-import type { ErreursFormulaire } from './erreursFormulaire'
+import type { ErreursFormulaire } from '../commun/erreursFormulaire'
 import FormulaireIdentifiants from './FormulaireIdentifiants'
 import styles from './PageConnexion.module.css'
 

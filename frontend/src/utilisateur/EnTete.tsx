@@ -1,9 +1,10 @@
 import { useState } from 'react'
+import { MESSAGE_GENERAL } from '../commun/erreursFormulaire'
 import { useSession } from './contexteSession'
-import { MESSAGE_GENERAL } from './erreursFormulaire'
+import styles from './EnTete.module.css'
 
-/** Page provisoire, en attendant l'écran des mouvements. */
-function PageAccueil() {
+/** En-tête commun aux pages réservées aux utilisateurs connectés. */
+function EnTete() {
   const { etat, deconnecter } = useSession()
   const [envoiEnCours, setEnvoiEnCours] = useState(false)
   const [enErreur, setEnErreur] = useState(false)
@@ -23,14 +24,11 @@ function PageAccueil() {
   }
 
   return (
-    <main className="page">
-      <h1>Prédiction des dépenses</h1>
-      <p>{etat.utilisateur.email}</p>
-      {enErreur && (
-        <p className="alerte" role="alert">
-          {MESSAGE_GENERAL}
-        </p>
-      )}
+    <header className={styles.entete}>
+      <div className={styles.identite}>
+        <strong>Prédiction des dépenses</strong>
+        <span className={styles.email}>{etat.utilisateur.email}</span>
+      </div>
       <button
         className="bouton bouton-secondaire"
         type="button"
@@ -39,8 +37,13 @@ function PageAccueil() {
       >
         Se déconnecter
       </button>
-    </main>
+      {enErreur && (
+        <p className={`alerte ${styles.erreur}`} role="alert">
+          {MESSAGE_GENERAL}
+        </p>
+      )}
+    </header>
   )
 }
 
-export default PageAccueil
+export default EnTete

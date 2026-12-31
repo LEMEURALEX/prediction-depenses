@@ -1,0 +1,30 @@
+.liste {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ligne {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+}
+
+.libelle {
+  overflow-wrap: anywhere;
+}
+
+.entree {
+  color: var(--succes);
+}
+
+.details {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  gap: 0 12px;
+  color: var(--texte-discret);
+  font-size: 0.875rem;
+}
