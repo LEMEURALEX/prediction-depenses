@@ -1,0 +1,50 @@
+.navigation {
+  position: fixed;
+  z-index: 1;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  height: var(--hauteur-navigation);
+  border-top: 1px solid var(--surface-haute);
+  background: var(--surface);
+}
+
+.onglet {
+  display: grid;
+  place-items: center;
+  border-top: 3px solid transparent;
+  color: var(--texte-discret);
+  text-decoration: none;
+}
+
+.onglet:focus-visible {
+  outline-offset: -4px;
+}
+
+.onglet[aria-current='page'] {
+  border-top-color: var(--accent);
+  color: var(--texte);
+  font-weight: 600;
+}
+
+/* Place de la barre fixée : la fin de la page reste visible */
+.contenu {
+  padding-bottom: var(--hauteur-navigation);
+}
+
+@media (min-width: 768px) {
+  .navigation {
+    position: static;
+    max-width: calc(480px - 2 * var(--espace));
+    margin: var(--espace) auto 0;
+    border-top: 0;
+    border-radius: var(--rayon-champ);
+    overflow: hidden;
+  }
+
+  .contenu {
+    padding-bottom: 0;
+  }
+}

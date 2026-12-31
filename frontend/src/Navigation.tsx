@@ -1,0 +1,30 @@
+import { NavLink, Outlet, useSearchParams } from 'react-router'
+import { cheminBudget } from './budget/chemins'
+import { lireMois } from './commun/dates'
+import { cheminListe } from './mouvement/chemins'
+import styles from './Navigation.module.css'
+
+/** Mise en page des pages connectées : onglets, puis page affichée. */
+function Navigation() {
+  const [parametres] = useSearchParams()
+  const mois = lireMois(parametres.get('mois'))
+
+  // NavLink pose aria-current="page" sur l'onglet actif, sous-pages comprises
+  return (
+    <>
+      <nav className={styles.navigation} aria-label="Navigation principale">
+        <NavLink className={styles.onglet} to={cheminBudget(mois)}>
+          Budget
+        </NavLink>
+        <NavLink className={styles.onglet} to={cheminListe(mois)}>
+          Mouvements
+        </NavLink>
+      </nav>
+      <div className={styles.contenu}>
+        <Outlet />
+      </div>
+    </>
+  )
+}
+
+export default Navigation

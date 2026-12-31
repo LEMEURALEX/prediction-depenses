@@ -24,6 +24,10 @@
   --rayon-carte: 20px;
   --rayon-champ: 14px;
   --espace: 16px;
+  --hauteur-navigation: 4rem;
+
+  /* Un élément qui reçoit le focus ne reste pas caché sous la navigation */
+  scroll-padding-bottom: calc(var(--hauteur-navigation) + var(--espace));
 
   font-family: 'Inter Variable', system-ui, sans-serif;
   background: var(--fond);
