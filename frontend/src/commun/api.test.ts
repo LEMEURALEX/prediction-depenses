@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { ecouterSessionExpiree, ErreurApi, get, post } from './api'
+import { ecouterSessionExpiree, ErreurApi, get, post, put, supprimer } from './api'
 
 const fetchSimule = vi.fn<typeof fetch>()
 
@@ -27,12 +27,17 @@ async function recupererErreur(appel: Promise<unknown>): Promise<ErreurApi> {
 }
 
 describe('Jeton CSRF', () => {
-  it('ecriture_avec_entete', async () => {
+  it.each([
+    ['POST', () => post('/api/test', { a: 1 }), '{"a":1}', 'application/json'],
+    ['PUT', () => put('/api/test', { a: 1 }), '{"a":1}', 'application/json'],
+    ['DELETE', () => supprimer('/api/test'), undefined, null],
+  ])('ecriture_%s_avec_entete', async (methode, ecrire, corps, type) => {
     document.cookie = 'XSRF-TOKEN=jeton-1'
     fetchSimule.mockResolvedValue(new Response(null, { status: 204 }))
-    await post('/api/test', { a: 1 })
+    expect(await ecrire()).toBeUndefined()
     expect(lireEntetes(0).get('X-XSRF-TOKEN')).toBe('jeton-1')
-    expect(fetchSimule.mock.calls[0][1]?.body).toBe('{"a":1}')
+    expect(lireEntetes(0).get('Content-Type')).toBe(type)
+    expect(fetchSimule.mock.calls[0][1]).toMatchObject({ method: methode, body: corps })
   })
 
   it('cookie_relu_avant_chaque_ecriture', async () => {
@@ -56,6 +61,11 @@ describe('Réponse', () => {
   it('corps_json', async () => {
     fetchSimule.mockResolvedValue(Response.json({ email: 'alice@exemple.fr' }))
     expect(await get('/api/test')).toEqual({ email: 'alice@exemple.fr' })
+  })
+
+  it('corps_json_apres_put', async () => {
+    fetchSimule.mockResolvedValue(Response.json({ id: 1 }))
+    expect(await put('/api/test', {})).toEqual({ id: 1 })
   })
 
   it('statut_204_sans_corps', async () => {
