@@ -1,0 +1,31 @@
+.titre {
+  cursor: pointer;
+}
+
+.cadre {
+  margin-top: 12px;
+  overflow-x: auto;
+}
+
+.tableau {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.tableau th,
+.tableau td {
+  padding: 8px 12px 8px 0;
+  border-bottom: 1px solid var(--surface-haute);
+}
+
+.tableau th {
+  color: var(--texte-discret);
+  font-weight: 400;
+}
+
+.tableau th:first-child {
+  text-align: left;
+}

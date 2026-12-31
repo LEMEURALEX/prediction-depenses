@@ -3,6 +3,7 @@ import { cheminBudget } from './budget/chemins'
 import { lireMois } from './commun/dates'
 import { cheminListe } from './mouvement/chemins'
 import styles from './Navigation.module.css'
+import { cheminPrevisions } from './prediction/chemins'
 
 /** Mise en page des pages connectées : onglets, puis page affichée. */
 function Navigation() {
@@ -18,6 +19,9 @@ function Navigation() {
         </NavLink>
         <NavLink className={styles.onglet} to={cheminListe(mois)}>
           Mouvements
+        </NavLink>
+        <NavLink className={styles.onglet} to={cheminPrevisions(mois)}>
+          Prévisions
         </NavLink>
       </nav>
       <div className={styles.contenu}>

@@ -1,0 +1,12 @@
+/* Sans min-width, un tableau large élargirait la page au lieu de défiler dans son cadre */
+.section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  min-width: 0;
+}
+
+.titre {
+  margin: 0;
+  font-size: 1.125rem;
+}

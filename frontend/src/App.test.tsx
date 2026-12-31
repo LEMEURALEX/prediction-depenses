@@ -21,6 +21,7 @@ describe('Navigation', () => {
     '/mouvements',
     '/mouvements/nouveau',
     '/mouvements/1/modifier',
+    '/previsions',
   ])('sans_connexion_%s', async (chemin) => {
     simulerApi({ [MOI]: [echec(401)] })
     afficherApplication(chemin)

@@ -3,7 +3,8 @@ import { StrictMode } from 'react'
 import { MemoryRouter } from 'react-router'
 import { vi } from 'vitest'
 import App from '../App'
-import { BUDGET_VIDE } from './budget'
+import { BUDGET_VIDE, HISTORIQUE_VIDE } from './budget'
+import { PREDICTION_VIDE } from './prediction'
 
 type Reponse = () => Response | Promise<Response>
 
@@ -22,7 +23,10 @@ export const sansReponse: Reponse = () => new Promise<Response>(() => {})
 /** Réponses des pages affichées par toute session ouverte. */
 const REPONSES_PAR_DEFAUT: [debut: string, reponse: Reponse][] = [
   ['GET /api/mouvements?mois=', () => Response.json([])],
+  // Avant le budget d'un mois, dont le préfixe est plus court
+  ['GET /api/budget/historique?', () => Response.json(HISTORIQUE_VIDE)],
   ['GET /api/budget/', () => Response.json(BUDGET_VIDE)],
+  ['GET /api/prediction/', () => Response.json(PREDICTION_VIDE)],
 ]
 
 /** Réponse envoyée seulement à l'appel de `repondre`. */
@@ -36,7 +40,7 @@ export function differer(reponse: Reponse) {
 
 /**
  * Simule l'API : pour chaque « MÉTHODE chemin », les réponses successives, la dernière étant répétée.
- * Sans réponse prévue, la liste des mouvements et le budget d'un mois sont vides.
+ * Sans réponse prévue, les mouvements, le budget, l'historique et la prédiction sont vides.
  * Renvoie le nombre d'appels reçus par une route.
  */
 export function simulerApi(routes: Record<string, Reponse[]>) {
