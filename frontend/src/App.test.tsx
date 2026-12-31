@@ -17,6 +17,7 @@ describe('Navigation', () => {
   it.each([
     '/',
     '/inconnue',
+    '/budget',
     '/mouvements',
     '/mouvements/nouveau',
     '/mouvements/1/modifier',
@@ -30,7 +31,7 @@ describe('Navigation', () => {
   it.each(['/', '/connexion', '/inscription', '/inconnue'])('deja_connecte_%s', async (chemin) => {
     simulerApi({ [MOI]: [utilisateur] })
     afficherApplication(chemin)
-    expect(await screen.findByRole('heading', { name: 'Mouvements' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Budget' })).toBeInTheDocument()
     expect(screen.getByText(EMAIL)).toBeInTheDocument()
   })
 

@@ -57,6 +57,16 @@ describe('Formulaire', () => {
     expect(screen.queryByLabelText('Date de fin (facultative)')).not.toBeInTheDocument()
   })
 
+  it.each([
+    ['ENTREE', 'ENTREE'],
+    ['DEPENSE', 'DEPENSE'],
+    ['abc', 'DEPENSE'],
+  ])('sens_demande_%s', async (demande, affiche) => {
+    simulerApi({ [MOI]: [utilisateur] })
+    await ouvrirFormulaire(`/mouvements/nouveau?mois=2026-12&sens=${demande}`)
+    expect(screen.getByLabelText('Sens')).toHaveValue(affiche)
+  })
+
   it('champs_selon_sens_et_recurrence', async () => {
     simulerApi({ [MOI]: [utilisateur] })
     await ouvrirFormulaire()

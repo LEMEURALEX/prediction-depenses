@@ -1,0 +1,85 @@
+.ligne {
+  display: grid;
+  gap: 8px;
+}
+
+/* Les montants passent sous le titre quand ils ne tiennent pas à côté */
+.entete {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 12px;
+}
+
+.titre {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.montants {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.3em;
+  margin: 0;
+}
+
+.cible {
+  color: var(--texte-discret);
+}
+
+.barre {
+  --couleur: var(--texte);
+
+  display: block;
+  width: 100%;
+  height: 8px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 999px;
+  background: var(--surface-haute);
+  appearance: none;
+}
+
+/* Sélecteurs séparés : un navigateur ignore toute règle contenant un sélecteur inconnu */
+.barre::-webkit-progress-bar {
+  background: var(--surface-haute);
+}
+
+.barre::-webkit-progress-value {
+  border-radius: 999px;
+  background: var(--couleur);
+}
+
+.barre::-moz-progress-bar {
+  border-radius: 999px;
+  background: var(--couleur);
+}
+
+.besoin {
+  --couleur: var(--besoin);
+}
+
+.envie {
+  --couleur: var(--envie);
+}
+
+.epargne {
+  --couleur: var(--epargne);
+}
+
+.ecart {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.neutre {
+  color: var(--texte-discret);
+}
+
+.erreur {
+  color: var(--erreur);
+}
+
+.succes {
+  color: var(--succes);
+}

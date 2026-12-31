@@ -1,17 +1,17 @@
 import { useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router'
+import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { post } from '../commun/api'
 import { extraireMois, lireDateDuJour, lireMois } from '../commun/dates'
 import { useOperation } from '../commun/useOperation'
-import { cheminListe } from './chemins'
+import { cheminRetour } from './chemins'
 import FormulaireMouvement, { type SaisieMouvement } from './FormulaireMouvement'
-import type { MouvementResponse } from './types'
+import type { MouvementResponse, Sens } from './types'
 
-function createSaisie(): SaisieMouvement {
+function createSaisie(sens: Sens): SaisieMouvement {
   return {
     libelle: '',
     montant: '',
-    sens: 'DEPENSE',
+    sens,
     recurrence: 'PONCTUEL',
     categorie: '',
     dateMouvement: lireDateDuJour(),
@@ -20,8 +20,11 @@ function createSaisie(): SaisieMouvement {
 }
 
 function PageCreationMouvement() {
-  const [saisieInitiale] = useState(createSaisie)
   const [parametres] = useSearchParams()
+  const { state: etat } = useLocation()
+  const [saisieInitiale] = useState(() =>
+    createSaisie(parametres.get('sens') === 'ENTREE' ? 'ENTREE' : 'DEPENSE'),
+  )
   const navigate = useNavigate()
   const operation = useOperation()
 
@@ -32,14 +35,14 @@ function PageCreationMouvement() {
         <FormulaireMouvement
           saisieInitiale={saisieInitiale}
           libelleBouton="Ajouter"
-          retour={cheminListe(lireMois(parametres.get('mois')))}
+          retour={cheminRetour(etat, lireMois(parametres.get('mois')))}
           operation={operation}
           envoyer={(request, signal) =>
             post<MouvementResponse>('/api/mouvements', request, { signal })
           }
           // replace : « Précédent » ne doit pas rouvrir le formulaire déjà envoyé
           reussir={({ dateMouvement }) =>
-            void navigate(cheminListe(extraireMois(dateMouvement)), { replace: true })
+            void navigate(cheminRetour(etat, extraireMois(dateMouvement)), { replace: true })
           }
         />
       </section>

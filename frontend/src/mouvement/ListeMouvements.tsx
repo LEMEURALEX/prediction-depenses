@@ -5,7 +5,7 @@ import { useLecture } from '../commun/useLecture'
 import { cheminModification } from './chemins'
 import { LIBELLES_CATEGORIE } from './libelles'
 import styles from './ListeMouvements.module.css'
-import { formaterMontant } from './montant'
+import { formaterMontantSigne } from './montant'
 import type { MouvementResponse } from './types'
 
 function decrirePeriode({ recurrence, dateMouvement, dateFin }: MouvementResponse): string {
@@ -29,7 +29,7 @@ function ListeMouvements({ mois }: { mois: string }) {
             {mouvement.libelle}
           </Link>
           <span className={`montant ${mouvement.sens === 'ENTREE' ? styles.entree : ''}`}>
-            {formaterMontant(mouvement.montant, mouvement.sens)}
+            {formaterMontantSigne(mouvement.montant, mouvement.sens)}
           </span>
           <span className={styles.details}>
             {mouvement.categorie !== null && <span>{LIBELLES_CATEGORIE[mouvement.categorie]}</span>}
