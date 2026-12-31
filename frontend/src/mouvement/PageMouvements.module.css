@@ -1,0 +1,12 @@
+.mois {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+}
+
+.titre {
+  margin: 0;
+  font-size: 1.125rem;
+  text-align: center;
+}
