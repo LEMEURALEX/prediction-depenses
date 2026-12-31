@@ -1,0 +1,8 @@
+.confirmation {
+  display: grid;
+  gap: 12px;
+}
+
+.texte {
+  margin: 0;
+}

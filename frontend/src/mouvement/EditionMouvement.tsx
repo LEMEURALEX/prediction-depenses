@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
-import { ErreurApi, put } from '../commun/api'
+import { ErreurApi, put, supprimer } from '../commun/api'
 import EchecLecture from '../commun/EchecLecture'
 import { useLecture } from '../commun/useLecture'
 import { useOperation } from '../commun/useOperation'
+import ConfirmationSuppression from './ConfirmationSuppression'
 import FormulaireMouvement, { type SaisieMouvement } from './FormulaireMouvement'
 import { ecrireMontant } from './montant'
 import MouvementIntrouvable from './MouvementIntrouvable'
@@ -47,6 +48,7 @@ function EditionMouvement({ id, retour }: Proprietes) {
   if (etat.type === 'erreur') return <EchecLecture reessayer={reessayer} />
 
   const mouvement = etat.donnees
+  const estFixe = mouvement.recurrence === 'FIXE'
 
   /** Le mouvement a pu être supprimé depuis un autre onglet. */
   function signalerDisparition(erreur: unknown): never {
@@ -54,9 +56,13 @@ function EditionMouvement({ id, retour }: Proprietes) {
     throw erreur
   }
 
+  function revenirALaListe() {
+    void navigate(retour, { replace: true })
+  }
+
   return (
     <>
-      {mouvement.recurrence === 'FIXE' && (
+      {estFixe && (
         <p>Cette modification s'applique à tous les mois, y compris passés</p>
       )}
       <section className="carte">
@@ -68,9 +74,15 @@ function EditionMouvement({ id, retour }: Proprietes) {
           envoyer={(request, signal) =>
             put<MouvementResponse>(chemin, request, { signal }).catch(signalerDisparition)
           }
-          reussir={() => void navigate(retour, { replace: true })}
+          reussir={revenirALaListe}
         />
       </section>
+      <ConfirmationSuppression
+        fixe={estFixe}
+        operation={operation}
+        envoyer={(signal) => supprimer(chemin, { signal }).catch(signalerDisparition)}
+        reussir={revenirALaListe}
+      />
     </>
   )
 }
