@@ -54,7 +54,7 @@ function FormulaireMouvement({
   const estDepense = saisie.sens === 'DEPENSE'
   const estFixe = saisie.recurrence === 'FIXE'
 
-  function modifier(changement: Partial<SaisieMouvement>) {
+  function updateSaisie(changement: Partial<SaisieMouvement>) {
     setSaisie((precedente) => ({ ...precedente, ...changement }))
   }
 
@@ -103,7 +103,7 @@ function FormulaireMouvement({
         name="libelle"
         autoComplete="off"
         value={saisie.libelle}
-        onChange={(e) => modifier({ libelle: e.target.value })}
+        onChange={(e) => updateSaisie({ libelle: e.target.value })}
         erreurs={erreurs.parChamp.libelle}
       />
       <ChampFormulaire
@@ -112,7 +112,7 @@ function FormulaireMouvement({
         inputMode="decimal"
         autoComplete="off"
         value={saisie.montant}
-        onChange={(e) => modifier({ montant: e.target.value })}
+        onChange={(e) => updateSaisie({ montant: e.target.value })}
         erreurs={erreurs.parChamp.montant}
       />
       <ChampSelection
@@ -120,7 +120,7 @@ function FormulaireMouvement({
         name="sens"
         valeur={saisie.sens}
         options={LIBELLES_SENS}
-        changer={(sens) => modifier({ sens })}
+        changer={(sens) => updateSaisie({ sens })}
         erreurs={erreurs.parChamp.sens}
       />
       {estDepense && (
@@ -129,7 +129,7 @@ function FormulaireMouvement({
           name="categorie"
           valeur={saisie.categorie}
           options={OPTIONS_CATEGORIE}
-          changer={(categorie) => modifier({ categorie })}
+          changer={(categorie) => updateSaisie({ categorie })}
           erreurs={erreurs.parChamp.categorie}
         />
       )}
@@ -138,7 +138,7 @@ function FormulaireMouvement({
         name="recurrence"
         valeur={saisie.recurrence}
         options={LIBELLES_RECURRENCE}
-        changer={(recurrence) => modifier({ recurrence })}
+        changer={(recurrence) => updateSaisie({ recurrence })}
         erreurs={erreurs.parChamp.recurrence}
       />
       <ChampFormulaire
@@ -147,7 +147,7 @@ function FormulaireMouvement({
         type="date"
         max={DATE_MAX}
         value={saisie.dateMouvement}
-        onChange={(e) => modifier({ dateMouvement: e.target.value })}
+        onChange={(e) => updateSaisie({ dateMouvement: e.target.value })}
         erreurs={erreurs.parChamp.dateMouvement}
       />
       {estFixe && (
@@ -157,7 +157,7 @@ function FormulaireMouvement({
           type="date"
           max={DATE_MAX}
           value={saisie.dateFin}
-          onChange={(e) => modifier({ dateFin: e.target.value })}
+          onChange={(e) => updateSaisie({ dateFin: e.target.value })}
           erreurs={erreurs.parChamp.dateFin}
         />
       )}

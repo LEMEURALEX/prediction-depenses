@@ -51,7 +51,7 @@ describe('Confirmation', () => {
     expect(screen.getByRole('group')).toHaveAccessibleDescription(PRECISION)
   })
 
-  it('aucun_focus_a_l_ouverture_de_la_page', async () => {
+  it('aucun_focus_avant_annulation', async () => {
     simulerApi({ [MOI]: [utilisateur], [LECTURE]: [courses] })
     afficherApplication('/mouvements/1/modifier')
     expect(await screen.findByRole('button', { name: 'Supprimer' })).not.toHaveFocus()
@@ -75,7 +75,7 @@ describe('Suppression', () => {
     expect(compterAppels(SUPPRESSION)).toBe(1)
   })
 
-  it('enregistrement_bloque_pendant_la_suppression', async () => {
+  it('enregistrement_bloque_pendant_suppression', async () => {
     simulerApi({ [MOI]: [utilisateur], [LECTURE]: [courses], [SUPPRESSION]: [sansReponse] })
     fireEvent.click(await demanderSuppression())
     expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeDisabled()

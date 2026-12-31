@@ -7,7 +7,7 @@ import { cheminListe } from './chemins'
 import FormulaireMouvement, { type SaisieMouvement } from './FormulaireMouvement'
 import type { MouvementResponse } from './types'
 
-function creerSaisie(): SaisieMouvement {
+function createSaisie(): SaisieMouvement {
   return {
     libelle: '',
     montant: '',
@@ -20,7 +20,7 @@ function creerSaisie(): SaisieMouvement {
 }
 
 function PageCreationMouvement() {
-  const [saisieInitiale] = useState(creerSaisie)
+  const [saisieInitiale] = useState(createSaisie)
   const [parametres] = useSearchParams()
   const navigate = useNavigate()
   const operation = useOperation()

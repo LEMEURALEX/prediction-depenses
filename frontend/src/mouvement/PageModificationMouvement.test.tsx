@@ -43,7 +43,7 @@ async function verifierIntrouvable() {
 }
 
 describe('Lecture', () => {
-  it('ouverte_depuis_la_liste', async () => {
+  it('ouverture_depuis_liste', async () => {
     simulerApi({
       [MOI]: [utilisateur],
       'GET /api/mouvements?mois=2026-12': [() => Response.json([COURSES])],

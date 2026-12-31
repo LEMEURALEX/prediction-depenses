@@ -16,7 +16,7 @@ interface Proprietes {
   retour: string
 }
 
-function creerSaisie(mouvement: MouvementResponse): SaisieMouvement {
+function createSaisie(mouvement: MouvementResponse): SaisieMouvement {
   return {
     libelle: mouvement.libelle,
     montant: ecrireMontant(mouvement.montant),
@@ -67,7 +67,7 @@ function EditionMouvement({ id, retour }: Proprietes) {
       )}
       <section className="carte">
         <FormulaireMouvement
-          saisieInitiale={creerSaisie(mouvement)}
+          saisieInitiale={createSaisie(mouvement)}
           libelleBouton="Enregistrer"
           retour={retour}
           operation={operation}

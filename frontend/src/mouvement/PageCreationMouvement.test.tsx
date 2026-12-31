@@ -39,7 +39,7 @@ function remplir() {
 }
 
 describe('Formulaire', () => {
-  it('ouvert_depuis_la_liste_puis_annule', async () => {
+  it('ouverture_depuis_liste_puis_annulation', async () => {
     simulerApi({ [MOI]: [utilisateur] })
     afficherApplication('/mouvements?mois=2026-03')
     fireEvent.click(await screen.findByRole('link', { name: 'Ajouter un mouvement' }))

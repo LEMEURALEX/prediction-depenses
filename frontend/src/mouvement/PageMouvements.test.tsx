@@ -66,7 +66,7 @@ describe('Mois', () => {
     expect(screen.getByRole('button', { name: actif })).toBeEnabled()
   })
 
-  it('reponses_dans_le_desordre', async () => {
+  it('reponses_en_desordre', async () => {
     const janvier = differer(liste({ ...COURSES, libelle: 'Janvier' }))
     const fevrier = differer(liste({ ...COURSES, libelle: 'Février' }))
     const compterAppels = simulerApi({
@@ -88,7 +88,7 @@ describe('Mois', () => {
 })
 
 describe('Liste', () => {
-  it('lignes_dans_l_ordre_de_l_api', async () => {
+  it('lignes_en_ordre_api', async () => {
     const salaire: MouvementResponse = {
       ...COURSES,
       id: 2,
@@ -99,7 +99,7 @@ describe('Liste', () => {
       categorie: null,
       dateMouvement: '2020-05-28',
     }
-    const cinema: MouvementResponse = {
+    const abonnement: MouvementResponse = {
       ...COURSES,
       id: 3,
       libelle: 'Abonnement',
@@ -109,7 +109,7 @@ describe('Liste', () => {
       dateFin: '2027-03-01',
     }
     const livret: MouvementResponse = { ...COURSES, id: 4, libelle: 'Livret', categorie: 'EPARGNE' }
-    simulerApi({ [MOI]: [utilisateur], [DECEMBRE]: [liste(salaire, cinema, COURSES, livret)] })
+    simulerApi({ [MOI]: [utilisateur], [DECEMBRE]: [liste(salaire, abonnement, COURSES, livret)] })
     afficherApplication('/mouvements?mois=2026-12')
     const lignes = await screen.findAllByRole('listitem')
     const attendus = [

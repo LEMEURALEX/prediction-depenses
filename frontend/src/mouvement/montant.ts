@@ -11,7 +11,7 @@ const FORMAT_NOMBRE = /^[+-]?(\d+([.,]\d*)?|[.,]\d+)$/
 /** Au-delà, JavaScript pourrait arrondir le nombre avant de l'envoyer. */
 const CHIFFRES_MAX = 15
 
-export type LectureMontant = { valeur: number | null } | { erreur: string }
+type LectureMontant = { valeur: number | null } | { erreur: string }
 
 /** Lit un montant saisi avec une virgule ou un point. Ses limites sont vérifiées par l'API. */
 export function lireMontant(texte: string): LectureMontant {

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { get } from './api'
 
-export type EtatLecture<T> =
+type EtatLecture<T> =
   | { type: 'chargement' }
   | { type: 'succes'; donnees: T }
   | { type: 'erreur'; erreur: unknown }

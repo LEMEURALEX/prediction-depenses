@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router'
 import { vi } from 'vitest'
 import App from '../App'
 
-export type Reponse = () => Response | Promise<Response>
+type Reponse = () => Response | Promise<Response>
 
 export const EMAIL = 'alice@exemple.fr'
 export const MOT_DE_PASSE = 'mot-de-passe-secret'
