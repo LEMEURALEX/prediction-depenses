@@ -20,3 +20,12 @@ updates:
     groups:
       npm-mineures:
         update-types: [minor, patch]
+  
+  - package-ecosystem: docker
+    directory: /backend
+    schedule:
+      interval: weekly
+    ignore:
+      # Changer de version de Java se décide avec le pom.xml
+      - dependency-name: eclipse-temurin
+        update-types: [version-update:semver-major]
