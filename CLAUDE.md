@@ -9,6 +9,7 @@ Application de budget selon la règle 50/30/20 (besoins / envies / épargne).
 - Tests de mutation (à la main, hors CI) : `cd backend && ./mvnw test-compile org.pitest:pitest-maven:mutationCoverage`, rapport dans `backend/target/pit-reports/index.html`.
 - Front : `cd frontend && npm run dev` (http://localhost:5173, backend démarré sur 8081).
 - Vérification du front : `cd frontend && npm run lint && npm test && npm run build`.
+- Application complète : `docker compose --profile complet up -d --build` (http://localhost:8080).
 
 ## Stack
 Java 25, Spring Boot 4.2, Spring Security (JWT dans un cookie, CSRF), Maven, PostgreSQL 18, Flyway, JUnit 6, AssertJ, Testcontainers, JSpecify + NullAway, React 19, TypeScript, Vite, Vitest.

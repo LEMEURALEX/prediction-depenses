@@ -29,3 +29,12 @@ updates:
       # Changer de version de Java se décide avec le pom.xml
       - dependency-name: eclipse-temurin
         update-types: [version-update:semver-major]
+
+  - package-ecosystem: docker
+    directory: /frontend
+    schedule:
+      interval: weekly
+    ignore:
+      # Changer de version de Node se décide avec la CI
+      - dependency-name: node
+        update-types: [version-update:semver-major]
