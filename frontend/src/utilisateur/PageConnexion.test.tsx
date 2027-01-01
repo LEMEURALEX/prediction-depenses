@@ -191,6 +191,26 @@ describe('Démonstration', () => {
   })
 
   it.each([
+    ['formulaire_puis_demonstration', CONNEXION, DEMONSTRATION, ['Se connecter', 'Essayer la démonstration']],
+    ['demonstration_puis_formulaire', DEMONSTRATION, CONNEXION, ['Essayer la démonstration', 'Se connecter']],
+  ])('annulation_sans_alerte_%s', async (_cas, annulee, suivante, boutons) => {
+    const interrompue = differer(reseauCoupe)
+    const compterAppels = simulerApi({
+      [MOI]: [echec(401)],
+      [DISPONIBILITE]: [vide],
+      [annulee]: [interrompue.reponse],
+      [suivante]: [sansReponse],
+    })
+    afficherApplication('/connexion')
+    await trouverBouton()
+    await remplirFormulaire('Se connecter')
+    boutons.forEach((name) => fireEvent.click(screen.getByRole('button', { name })))
+    expect(compterAppels(suivante)).toBe(1)
+    await act(async () => interrompue.repondre())
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it.each([
     ['statut_200', utilisateur],
     ['statut_404', echec(404)],
     ['statut_500', echec(500)],

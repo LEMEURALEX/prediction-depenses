@@ -78,7 +78,13 @@ function FournisseurSession({ children }: { children: ReactNode }) {
       const signal = demarrerOperation()
       effacerMessage()
       const effacementsAuDepart = effacements.current
-      await post(chemin, request, { ...SANS_SIGNALEMENT, signal })
+      try {
+        await post(chemin, request, { ...SANS_SIGNALEMENT, signal })
+      } catch (erreur) {
+        // Remplacée par une autre opération : son annulation n'est pas un échec à signaler
+        if (signal.aborted) return
+        throw erreur
+      }
       const nouvelEtat = await lireSessionOuverte(signal)
       if (signal.aborted) return
       setEtat(nouvelEtat)
