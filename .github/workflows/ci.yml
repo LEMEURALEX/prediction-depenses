@@ -39,6 +39,9 @@ jobs:
       - name: Compiler et tester
         run: ./mvnw -B verify
 
+      - name: Construire l'image Docker
+        run: docker build -t prediction-depenses-backend .
+
   frontend:
     runs-on: ubuntu-latest
 
