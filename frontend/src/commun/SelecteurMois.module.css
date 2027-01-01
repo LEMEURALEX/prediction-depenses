@@ -10,3 +10,10 @@
   font-size: 1.125rem;
   text-align: center;
 }
+
+/* Largeur fixe : les flèches restent en place quand le nom du mois change */
+@media (min-width: 1024px) {
+  .mois {
+    width: 300px;
+  }
+}

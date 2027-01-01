@@ -1,16 +1,11 @@
 import { Navigate, Outlet } from 'react-router'
 import { useSession } from './contexteSession'
-import EnTete from './EnTete'
 
+/** Réserve ses sous-routes aux utilisateurs connectés. */
 function RoutePrivee() {
   const { etat } = useSession()
   if (etat.type !== 'connecte') return <Navigate to="/connexion" replace />
-  return (
-    <>
-      <EnTete />
-      <Outlet />
-    </>
-  )
+  return <Outlet />
 }
 
 export default RoutePrivee

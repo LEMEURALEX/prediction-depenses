@@ -34,17 +34,23 @@
   padding-bottom: var(--hauteur-navigation);
 }
 
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   .navigation {
     position: static;
-    max-width: calc(480px - 2 * var(--espace));
-    margin: var(--espace) auto 0;
+    grid-template-columns: repeat(3, auto);
+    gap: 4px;
+    height: auto;
     border-top: 0;
-    border-radius: var(--rayon-champ);
-    overflow: hidden;
+    background: none;
   }
 
-  .contenu {
-    padding-bottom: 0;
+  .onglet {
+    padding: 10px 20px;
+    border-top: 0;
+    border-radius: 999px;
+  }
+
+  .onglet[aria-current='page'] {
+    background: var(--surface-haute);
   }
 }

@@ -3,7 +3,7 @@
   grid-template-columns: 1fr auto;
   align-items: center;
   gap: 12px;
-  max-width: 480px;
+  max-width: var(--largeur-etroite);
   margin: 0 auto;
   padding: var(--espace) var(--espace) 0;
 }
@@ -21,4 +21,17 @@
 
 .erreur {
   grid-column: 1 / -1;
+}
+
+/* Côtés de même largeur : les onglets restent au centre */
+@media (min-width: 1024px) {
+  .entete {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 12px 24px;
+    max-width: var(--largeur-max);
+  }
+
+  .deconnexion {
+    justify-self: end;
+  }
 }

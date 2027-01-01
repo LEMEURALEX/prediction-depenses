@@ -25,6 +25,8 @@
   --rayon-champ: 14px;
   --espace: 16px;
   --hauteur-navigation: 4rem;
+  --largeur-etroite: 480px;
+  --largeur-max: 1120px;
 
   /* Un élément qui reçoit le focus ne reste pas caché sous la navigation */
   scroll-padding-bottom: calc(var(--hauteur-navigation) + var(--espace));
@@ -32,6 +34,13 @@
   font-family: 'Inter Variable', system-ui, sans-serif;
   background: var(--fond);
   color: var(--texte);
+}
+
+/* Ordinateur : les onglets sont dans l'en-tête, plus rien n'est fixé en bas */
+@media (min-width: 1024px) {
+  :root {
+    --hauteur-navigation: 0px;
+  }
 }
 
 *,
@@ -65,9 +74,42 @@ a {
   display: grid;
   gap: 24px;
   width: 100%;
-  max-width: 480px;
+  max-width: var(--largeur-etroite);
   margin: 0 auto;
   padding: 32px var(--espace);
+}
+
+/* Titre de la page, mois affiché et action éventuelle */
+.entete-page {
+  display: grid;
+  gap: 24px;
+}
+
+/* Deux blocs empilés sur mobile, côte à côte sur ordinateur */
+.colonnes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+}
+
+@media (min-width: 1024px) {
+  .page-large {
+    max-width: var(--largeur-max);
+  }
+
+  .entete-page {
+    display: flex;
+    align-items: center;
+  }
+
+  .entete-page h1 {
+    margin-right: auto;
+  }
+
+  .colonnes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
 }
 
 .carte {
