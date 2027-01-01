@@ -28,3 +28,37 @@
   color: var(--texte-discret);
   font-size: 0.875rem;
 }
+
+/* Colonnes portées par la liste et reprises par chaque ligne : elles restent alignées */
+@media (min-width: 1024px) {
+  .liste {
+    grid-template-columns: minmax(0, 1fr) auto auto auto;
+    column-gap: 24px;
+  }
+
+  .ligne {
+    grid-template-columns: subgrid;
+    grid-column: 1 / -1;
+    align-items: baseline;
+    column-gap: 24px;
+  }
+
+  .details {
+    display: contents;
+  }
+
+  /* Colonnes explicites : sans catégorie, la période reste à sa place */
+  .categorie {
+    grid-column: 2;
+  }
+
+  .periode {
+    grid-column: 3;
+  }
+
+  .montant {
+    grid-row: 1;
+    grid-column: 4;
+    text-align: right;
+  }
+}

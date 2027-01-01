@@ -28,12 +28,16 @@ function ListeMouvements({ mois }: { mois: string }) {
           <Link className={styles.libelle} to={cheminModification(mouvement.id, mois)}>
             {mouvement.libelle}
           </Link>
-          <span className={`montant ${mouvement.sens === 'ENTREE' ? styles.entree : ''}`}>
+          <span
+            className={`montant ${styles.montant} ${mouvement.sens === 'ENTREE' ? styles.entree : ''}`}
+          >
             {formaterMontantSigne(mouvement.montant, mouvement.sens)}
           </span>
           <span className={styles.details}>
-            {mouvement.categorie !== null && <span>{LIBELLES_CATEGORIE[mouvement.categorie]}</span>}
-            <span>{decrirePeriode(mouvement)}</span>
+            {mouvement.categorie !== null && (
+              <span className={styles.categorie}>{LIBELLES_CATEGORIE[mouvement.categorie]}</span>
+            )}
+            <span className={styles.periode}>{decrirePeriode(mouvement)}</span>
           </span>
         </li>
       ))}
