@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 import { ErreurApi } from '../commun/api'
+import AccesDemonstration from './AccesDemonstration'
 import { useSession } from './contexteSession'
 import type { ErreursFormulaire } from '../commun/erreursFormulaire'
 import FormulaireIdentifiants from './FormulaireIdentifiants'
@@ -36,6 +37,7 @@ function PageConnexion() {
           traduireErreur={traduireErreur}
         />
       </section>
+      <AccesDemonstration />
       <p>
         Pas encore de compte ? <Link to="/inscription">Créer un compte</Link>
       </p>

@@ -17,6 +17,8 @@ import {
 
 const MOI = 'GET /api/utilisateurs/moi'
 const CONNEXION = 'POST /api/connexion'
+const DISPONIBILITE = 'GET /api/connexion/demonstration'
+const DEMONSTRATION = 'POST /api/connexion/demonstration'
 const REFUS = "Identifiants invalides ou trop d'essais : réessayez plus tard"
 
 afterEach(() => {
@@ -141,6 +143,66 @@ describe('Connexion refusée', () => {
     await envoyer()
     expect(await screen.findByRole('alert')).toHaveTextContent(message)
     verifierSaisieConservee()
+  })
+})
+
+describe('Démonstration', () => {
+  const trouverBouton = () => screen.findByRole('button', { name: 'Essayer la démonstration' })
+
+  it('connexion_acceptee', async () => {
+    simulerApi({
+      [MOI]: [echec(401), utilisateur],
+      [DISPONIBILITE]: [vide],
+      [DEMONSTRATION]: [vide],
+    })
+    afficherApplication('/connexion')
+    const bouton = await trouverBouton()
+    expect(bouton).toHaveAccessibleDescription(
+      "Compte partagé entre tous les visiteurs, remis à zéro chaque nuit. N'y saisissez rien de personnel.",
+    )
+    fireEvent.click(bouton)
+    expect(await screen.findByText(EMAIL)).toBeInTheDocument()
+  })
+
+  it.each([
+    ['statut_404', echec(404)],
+    ['statut_500', echec(500)],
+    ['reseau_coupe', reseauCoupe],
+  ])('connexion_refusee_%s', async (_cas, reponse) => {
+    simulerApi({ [MOI]: [echec(401)], [DISPONIBILITE]: [vide], [DEMONSTRATION]: [reponse] })
+    afficherApplication('/connexion')
+    fireEvent.click(await trouverBouton())
+    expect(await screen.findByRole('alert')).toHaveTextContent('Une erreur est survenue')
+    expect(await trouverBouton()).toBeEnabled()
+  })
+
+  it('double_clic', async () => {
+    const compterAppels = simulerApi({
+      [MOI]: [echec(401)],
+      [DISPONIBILITE]: [vide],
+      [DEMONSTRATION]: [sansReponse],
+    })
+    afficherApplication('/connexion')
+    const bouton = await trouverBouton()
+    fireEvent.click(bouton)
+    fireEvent.click(bouton)
+    expect(bouton).toBeDisabled()
+    expect(compterAppels(DEMONSTRATION)).toBe(1)
+  })
+
+  it.each([
+    ['statut_200', utilisateur],
+    ['statut_404', echec(404)],
+    ['statut_500', echec(500)],
+    ['reseau_coupe', reseauCoupe],
+  ])('bouton_absent_%s', async (_cas, reponse) => {
+    const disponibilite = differer(reponse)
+    simulerApi({ [MOI]: [echec(401)], [DISPONIBILITE]: [disponibilite.reponse] })
+    afficherApplication('/connexion')
+    await screen.findByRole('button', { name: 'Se connecter' })
+    await act(async () => disponibilite.repondre())
+    expect(screen.queryByRole('button', { name: 'Essayer la démonstration' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 })
 

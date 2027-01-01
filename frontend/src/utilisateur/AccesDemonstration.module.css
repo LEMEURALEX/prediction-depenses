@@ -1,0 +1,10 @@
+.acces {
+  display: grid;
+  gap: 8px;
+}
+
+.avertissement {
+  margin: 0;
+  color: var(--texte-discret);
+  font-size: 0.875rem;
+}

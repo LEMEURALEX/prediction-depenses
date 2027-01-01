@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router'
 import { ecouterSessionExpiree, ErreurApi, get, post } from '../commun/api'
 import { ContexteSession, type EtatSession, type Session } from './contexteSession'
 import { MESSAGE_GENERAL } from '../commun/erreursFormulaire'
-import type { UtilisateurResponse } from './types'
+import type { ConnexionRequest, UtilisateurResponse } from './types'
 
 const SANS_SIGNALEMENT = { ignorerSessionExpiree: true }
 
@@ -73,6 +73,21 @@ function FournisseurSession({ children }: { children: ReactNode }) {
     )
   }, [])
 
+  const ouvrirSession = useCallback(
+    async (chemin: string, request?: ConnexionRequest) => {
+      const signal = demarrerOperation()
+      effacerMessage()
+      const effacementsAuDepart = effacements.current
+      await post(chemin, request, { ...SANS_SIGNALEMENT, signal })
+      const nouvelEtat = await lireSessionOuverte(signal)
+      if (signal.aborted) return
+      setEtat(nouvelEtat)
+      // Page quittée pendant l'envoi : le message ne doit pas attendre le retour de l'utilisateur
+      if (effacements.current !== effacementsAuDepart) effacerMessage()
+    },
+    [demarrerOperation, effacerMessage],
+  )
+
   const session = useMemo<Session>(
     () => ({
       etat,
@@ -83,17 +98,8 @@ function FournisseurSession({ children }: { children: ReactNode }) {
         const nouvelEtat = await lireSession(signal)
         if (!signal.aborted) setEtat(nouvelEtat)
       },
-      connecter: async (request) => {
-        const signal = demarrerOperation()
-        effacerMessage()
-        const effacementsAuDepart = effacements.current
-        await post('/api/connexion', request, { ...SANS_SIGNALEMENT, signal })
-        const nouvelEtat = await lireSessionOuverte(signal)
-        if (signal.aborted) return
-        setEtat(nouvelEtat)
-        // Page quittée pendant l'envoi : le message ne doit pas attendre le retour de l'utilisateur
-        if (effacements.current !== effacementsAuDepart) effacerMessage()
-      },
+      connecter: (request) => ouvrirSession('/api/connexion', request),
+      connecterDemonstration: () => ouvrirSession('/api/connexion/demonstration'),
       inscrire: async (request) => {
         const signal = demarrerOperation()
         await post<UtilisateurResponse>('/api/utilisateurs', request, { signal })
@@ -126,7 +132,7 @@ function FournisseurSession({ children }: { children: ReactNode }) {
         if (!signal.aborted) setEtat({ type: 'anonyme' })
       },
     }),
-    [etat, demarrerOperation, effacerMessage, navigate],
+    [etat, demarrerOperation, effacerMessage, ouvrirSession, navigate],
   )
 
   return <ContexteSession value={session}>{children}</ContexteSession>
