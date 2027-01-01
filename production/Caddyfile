@@ -1,0 +1,15 @@
+# Certificat HTTPS obtenu et renouvelé automatiquement pour ce domaine
+{$DOMAINE} {
+	encode zstd gzip
+
+	header {
+		# Le navigateur n'utilisera plus que HTTPS pendant un an
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "same-origin"
+		-Server
+	}
+
+	reverse_proxy frontend:8080
+}
