@@ -21,7 +21,7 @@ function BudgetDuMois({ mois }: { mois: string }) {
   const enDepassement = budget.reste < 0
 
   return (
-    <>
+    <div className="colonnes">
       <section className={styles.reste}>
         <p className={styles.discret}>Reste ce mois-ci</p>
         <p className={`montant montant-principal ${enDepassement ? styles.negatif : ''}`}>
@@ -38,14 +38,14 @@ function BudgetDuMois({ mois }: { mois: string }) {
         <LigneCategorie categorie="epargne" budget={budget} />
       </ul>
       {budget.revenus === 0 && (
-        <>
-          <p className={styles.invitation}>Ajoutez un revenu pour voir vos objectifs</p>
+        <div className={styles.invitation}>
+          <p className={styles.texte}>Ajoutez un revenu pour voir vos objectifs</p>
           <Link className="bouton" to={cheminCreation(mois, 'ENTREE')} state={RETOUR_AU_BUDGET}>
             Ajouter un revenu
           </Link>
-        </>
+        </div>
       )}
-    </>
+    </div>
   )
 }
 

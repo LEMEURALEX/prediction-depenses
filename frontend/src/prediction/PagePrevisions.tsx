@@ -14,8 +14,10 @@ function PagePrevisions() {
         <h1>Prévisions</h1>
         <SelecteurMois mois={mois} changer={(nouveau) => setParametres({ mois: nouveau })} />
       </div>
-      <Projection mois={mois} />
-      <Historique mois={mois} />
+      <div className="colonnes">
+        <Projection mois={mois} />
+        <Historique mois={mois} />
+      </div>
     </main>
   )
 }
