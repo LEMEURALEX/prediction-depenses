@@ -14,7 +14,7 @@
 ## Style
 - Classes et variables de `commun/theme.css`. Aucune couleur écrite en dur ailleurs.
 - Style propre à un composant : CSS Module à côté du composant.
-- Conçu d'abord pour mobile (375 px), puis élargi.
+- Conçu d'abord pour mobile (375 px), puis adapté à l'ordinateur à partir de 1024 px. Toute nouvelle page est vérifiée à 375, 768, 1024 et 1440 px.
 - Montants : `Intl.NumberFormat('fr-FR')` et classe `montant`.
 - Textes en français, vouvoiement.
 
