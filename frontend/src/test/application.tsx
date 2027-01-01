@@ -20,13 +20,14 @@ export const echec =
 export const reseauCoupe: Reponse = () => Promise.reject(new TypeError('Failed to fetch'))
 export const sansReponse: Reponse = () => new Promise<Response>(() => {})
 
-/** Réponses des pages affichées par toute session ouverte. */
+/** Réponses des pages affichées par toute session ouverte, et démonstration inactive. */
 const REPONSES_PAR_DEFAUT: [debut: string, reponse: Reponse][] = [
   ['GET /api/mouvements?mois=', () => Response.json([])],
   // Avant le budget d'un mois, dont le préfixe est plus court
   ['GET /api/budget/historique?', () => Response.json(HISTORIQUE_VIDE)],
   ['GET /api/budget/', () => Response.json(BUDGET_VIDE)],
   ['GET /api/prediction/', () => Response.json(PREDICTION_VIDE)],
+  ['GET /api/connexion/demonstration', echec(404)],
 ]
 
 /** Réponse envoyée seulement à l'appel de `repondre`. */
@@ -40,7 +41,8 @@ export function differer(reponse: Reponse) {
 
 /**
  * Simule l'API : pour chaque « MÉTHODE chemin », les réponses successives, la dernière étant répétée.
- * Sans réponse prévue, les mouvements, le budget, l'historique et la prédiction sont vides.
+ * Sans réponse prévue, les mouvements, le budget, l'historique et la prédiction sont vides,
+ * et la démonstration est inactive.
  * Renvoie le nombre d'appels reçus par une route.
  */
 export function simulerApi(routes: Record<string, Reponse[]>) {

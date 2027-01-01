@@ -1,5 +1,6 @@
 package com.github.lemeuralex.prediction_depenses.commun.internal;
 
+import com.github.lemeuralex.prediction_depenses.commun.ExceptionSansMessage;
 import com.github.lemeuralex.prediction_depenses.commun.RessourceIntrouvableException;
 import java.sql.SQLException;
 import java.util.List;

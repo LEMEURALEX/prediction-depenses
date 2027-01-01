@@ -38,6 +38,8 @@ class ConfigurationSecurite {
     private static final RequestMatcher ENDPOINTS_PUBLICS = new OrRequestMatcher(
             PathPatternRequestMatcher.pathPattern(HttpMethod.POST, "/api/utilisateurs"),
             PathPatternRequestMatcher.pathPattern(HttpMethod.POST, "/api/connexion"),
+            PathPatternRequestMatcher.pathPattern(HttpMethod.GET, "/api/connexion/demonstration"),
+            PathPatternRequestMatcher.pathPattern(HttpMethod.POST, "/api/connexion/demonstration"),
             PathPatternRequestMatcher.pathPattern(HttpMethod.GET, "/actuator/health"));
 
     @Bean

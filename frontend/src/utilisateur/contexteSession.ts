@@ -18,6 +18,8 @@ export interface Session {
   reessayer: () => Promise<void>
   /** Rejette si les identifiants ne sont pas acceptés. */
   connecter: (request: ConnexionRequest) => Promise<void>
+  /** Rejette si la démonstration n'est pas disponible. */
+  connecterDemonstration: () => Promise<void>
   /** Rejette si le compte n'est pas créé. */
   inscrire: (request: UtilisateurRequest) => Promise<void>
   /** Rejette si la déconnexion échoue : l'utilisateur est toujours connecté. */

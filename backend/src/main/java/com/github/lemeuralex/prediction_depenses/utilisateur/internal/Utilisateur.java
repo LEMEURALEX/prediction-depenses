@@ -36,4 +36,8 @@ public class Utilisateur {
         this.email = email;
         this.motDePasse = empreinteMotDePasse;
     }
+
+    public void updateMotDePasse(String empreinteMotDePasse) {
+        this.motDePasse = empreinteMotDePasse;
+    }
 }

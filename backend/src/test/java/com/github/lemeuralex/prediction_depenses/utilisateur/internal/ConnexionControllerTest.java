@@ -4,7 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
@@ -13,6 +15,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.github.lemeuralex.prediction_depenses.utilisateur.ConnexionRequest;
+import com.github.lemeuralex.prediction_depenses.utilisateur.DemonstrationIndisponibleException;
 import com.github.lemeuralex.prediction_depenses.utilisateur.UtilisateurService;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -61,6 +64,17 @@ class ConnexionControllerTest {
                         .andExpect(cookie().value("JETON", "jeton-signe"))
                         .andExpect(content().string(""));
             }
+
+            @Test
+            void demonstration_active() throws Exception {
+                given(utilisateurService.getIdCompteDemonstration()).willReturn(7L);
+                given(jetonConnexion.createJeton(7L)).willReturn("jeton-signe");
+
+                mockMvc.perform(post("/api/connexion/demonstration"))
+                        .andExpect(status().isNoContent())
+                        .andExpect(cookie().value("JETON", "jeton-signe"))
+                        .andExpect(content().string(""));
+            }
         }
 
         @Nested
@@ -80,6 +94,18 @@ class ConnexionControllerTest {
             }
 
             @Test
+            void demonstration_indisponible() throws Exception {
+                given(utilisateurService.getIdCompteDemonstration())
+                        .willThrow(new DemonstrationIndisponibleException());
+
+                mockMvc.perform(post("/api/connexion/demonstration"))
+                        .andExpect(status().isNotFound())
+                        .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                        .andExpect(jsonPath("$.title").value("Démonstration indisponible"))
+                        .andExpect(header().doesNotExist("Set-Cookie"));
+            }
+
+            @Test
             void email_mal_forme(CapturedOutput logs) throws Exception {
                 connecter("alice.exemple.fr", "correct cheval pile")
                         .andExpect(status().isBadRequest())
@@ -91,6 +117,34 @@ class ConnexionControllerTest {
 
                 verifyNoInteractions(utilisateurService);
                 assertThat(logs).doesNotContain("alice.exemple.fr", "correct cheval pile");
+            }
+        }
+    }
+
+    @Nested
+    class Read {
+
+        @Nested
+        class Accepte {
+
+            @Test
+            void demonstration_active() throws Exception {
+                mockMvc.perform(get("/api/connexion/demonstration"))
+                        .andExpect(status().isNoContent())
+                        .andExpect(header().doesNotExist("Set-Cookie"));
+            }
+        }
+
+        @Nested
+        class Refuse {
+
+            @Test
+            void demonstration_inactive() throws Exception {
+                willThrow(new DemonstrationIndisponibleException())
+                        .given(utilisateurService)
+                        .verifierDemonstrationActive();
+
+                mockMvc.perform(get("/api/connexion/demonstration")).andExpect(status().isNotFound());
             }
         }
     }
