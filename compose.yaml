@@ -27,6 +27,8 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       JWT_SECRET: ${JWT_SECRET}
       COOKIE_SECURE: ${COOKIE_SECURE}
+      # Variable absente : false, car une valeur vide empêcherait le démarrage
+      DEMONSTRATION_ACTIVE: ${DEMONSTRATION_ACTIVE:-false}
     depends_on:
       postgres:
         condition: service_healthy

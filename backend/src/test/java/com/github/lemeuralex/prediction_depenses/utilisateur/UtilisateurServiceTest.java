@@ -7,16 +7,20 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.startsWith;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 import com.github.lemeuralex.prediction_depenses.utilisateur.internal.Utilisateur;
 import com.github.lemeuralex.prediction_depenses.utilisateur.internal.UtilisateurRepository;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.Base64;
 import java.util.Optional;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Nested;
@@ -37,6 +41,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 class UtilisateurServiceTest {
 
     private static final String EMAIL = "alice@exemple.fr";
+    private static final String EMAIL_DEMONSTRATION = "demonstration@prediction-depenses.invalid";
     private static final String MOT_DE_PASSE = "correct cheval pile";
     private static final Instant MAINTENANT = Instant.parse("2026-12-30T10:00:00Z");
     private static final Instant FIN_BLOCAGE = Instant.parse("2026-12-30T10:15:00Z");
@@ -44,8 +49,8 @@ class UtilisateurServiceTest {
     private final UtilisateurRepository repository = mock(UtilisateurRepository.class);
     // Coût minimal : l'empreinte reste réelle, sans ralentir le test
     private final PasswordEncoder passwordEncoder = spy(new BCryptPasswordEncoder(4));
-    private final UtilisateurService service =
-            new UtilisateurService(repository, passwordEncoder, Clock.fixed(MAINTENANT, ZoneOffset.UTC));
+    private final UtilisateurService service = createService(false);
+    private final UtilisateurService serviceAvecDemonstration = createService(true);
 
     @AfterEach
     void viderContexte() {
@@ -71,6 +76,48 @@ class UtilisateurServiceTest {
                                 MOT_DE_PASSE, enregistre.getValue().getMotDePasse()))
                         .isTrue();
                 assertThat(response).isEqualTo(new UtilisateurResponse(EMAIL));
+            }
+
+            @Test
+            void compte_demonstration_absent() {
+                given(repository.save(any())).willAnswer(appel -> avecId(appel.getArgument(0)));
+
+                assertThat(serviceAvecDemonstration.preparerCompteDemonstration())
+                        .isEqualTo(7L);
+
+                ArgumentCaptor<Utilisateur> enregistre = ArgumentCaptor.forClass(Utilisateur.class);
+                verify(repository).save(enregistre.capture());
+                assertThat(enregistre.getValue().getEmail()).isEqualTo(EMAIL_DEMONSTRATION);
+                assertThat(enregistre.getValue().getMotDePasse()).startsWith("$2a$");
+            }
+        }
+    }
+
+    @Nested
+    class Update {
+
+        @Nested
+        class Accepte {
+
+            @Test
+            void compte_demonstration_avec_nouveau_mot_de_passe_a_chaque_preparation() {
+                Utilisateur compte = enregistrerCompteDemonstration();
+                clearInvocations(passwordEncoder);
+
+                assertThat(serviceAvecDemonstration.preparerCompteDemonstration())
+                        .isEqualTo(7L);
+                assertThat(serviceAvecDemonstration.preparerCompteDemonstration())
+                        .isEqualTo(7L);
+
+                ArgumentCaptor<String> motsDePasse = ArgumentCaptor.forClass(String.class);
+                verify(passwordEncoder, times(2)).encode(motsDePasse.capture());
+                assertThat(motsDePasse.getAllValues())
+                        .doesNotHaveDuplicates()
+                        .allSatisfy(motDePasse -> assertThat(Base64.getDecoder().decode(motDePasse))
+                                .hasSize(32));
+                assertThat(passwordEncoder.matches(motsDePasse.getAllValues().getLast(), compte.getMotDePasse()))
+                        .isTrue();
+                verify(repository, never()).save(any());
             }
         }
     }
@@ -102,6 +149,18 @@ class UtilisateurServiceTest {
                 given(repository.existsById(7L)).willReturn(true);
 
                 assertThatCode(() -> service.verifierCompteExistant(7L)).doesNotThrowAnyException();
+            }
+
+            @Test
+            void id_compte_demonstration_sans_bcrypt() {
+                enregistrerCompteDemonstration();
+                clearInvocations(passwordEncoder);
+
+                assertThatCode(serviceAvecDemonstration::verifierDemonstrationActive)
+                        .doesNotThrowAnyException();
+                assertThat(serviceAvecDemonstration.getIdCompteDemonstration()).isEqualTo(7L);
+
+                verifyNoInteractions(passwordEncoder);
             }
 
             @Test
@@ -146,6 +205,22 @@ class UtilisateurServiceTest {
             @Test
             void email_inconnu_avec_mot_de_passe_factice() {
                 verifierRefus("bob@exemple.fr", "mot de passe factice");
+            }
+
+            @Test
+            void demonstration_inactive() {
+                enregistrerCompteDemonstration();
+
+                assertThatThrownBy(service::verifierDemonstrationActive)
+                        .isInstanceOf(DemonstrationIndisponibleException.class);
+                assertThatThrownBy(service::getIdCompteDemonstration)
+                        .isInstanceOf(DemonstrationIndisponibleException.class);
+            }
+
+            @Test
+            void compte_demonstration_absent() {
+                assertThatThrownBy(serviceAvecDemonstration::getIdCompteDemonstration)
+                        .isInstanceOf(DemonstrationIndisponibleException.class);
             }
 
             @Test
@@ -251,6 +326,11 @@ class UtilisateurServiceTest {
         }
     }
 
+    private UtilisateurService createService(boolean demonstrationActive) {
+        return new UtilisateurService(
+                repository, passwordEncoder, Clock.fixed(MAINTENANT, ZoneOffset.UTC), demonstrationActive);
+    }
+
     private static void seConnecter(String sujet) {
         Jwt jeton = Jwt.withTokenValue("jeton")
                 .header("alg", "HS256")
@@ -265,10 +345,19 @@ class UtilisateurServiceTest {
     }
 
     private Utilisateur alice() {
-        Utilisateur alice = new Utilisateur(EMAIL, passwordEncoder.encode(MOT_DE_PASSE));
-        // Id normalement généré par la base
-        ReflectionTestUtils.setField(alice, "id", 7L);
-        return alice;
+        return avecId(new Utilisateur(EMAIL, passwordEncoder.encode(MOT_DE_PASSE)));
+    }
+
+    private Utilisateur enregistrerCompteDemonstration() {
+        Utilisateur compte = avecId(new Utilisateur(EMAIL_DEMONSTRATION, "ancienne empreinte"));
+        given(repository.findByEmail(EMAIL_DEMONSTRATION)).willReturn(Optional.of(compte));
+        return compte;
+    }
+
+    /** Id normalement généré par la base. */
+    private static Utilisateur avecId(Utilisateur utilisateur) {
+        ReflectionTestUtils.setField(utilisateur, "id", 7L);
+        return utilisateur;
     }
 
     private void verifierRefus(String email, String motDePasse) {

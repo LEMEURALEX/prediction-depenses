@@ -2,10 +2,13 @@ package com.github.lemeuralex.prediction_depenses.utilisateur;
 
 import com.github.lemeuralex.prediction_depenses.utilisateur.internal.Utilisateur;
 import com.github.lemeuralex.prediction_depenses.utilisateur.internal.UtilisateurRepository;
+import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Base64;
 import java.util.Objects;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -20,18 +23,29 @@ public class UtilisateurService {
 
     private static final Duration DUREE_BLOCAGE = Duration.ofMinutes(15);
 
+    /** Le domaine {@code .invalid} est réservé : cette adresse n'appartient à personne. */
+    private static final String EMAIL_DEMONSTRATION = "demonstration@prediction-depenses.invalid";
+
+    private static final int OCTETS_MOT_DE_PASSE_DEMONSTRATION = 32;
+
     private final UtilisateurRepository utilisateurRepository;
     private final PasswordEncoder passwordEncoder;
     private final Clock horloge;
+    private final boolean demonstrationActive;
+    private final SecureRandom generateurAleatoire = new SecureRandom();
 
     /** Comparée au mot de passe saisi quand l'email est inconnu. */
     private final String empreinteFactice;
 
     public UtilisateurService(
-            UtilisateurRepository utilisateurRepository, PasswordEncoder passwordEncoder, Clock horloge) {
+            UtilisateurRepository utilisateurRepository,
+            PasswordEncoder passwordEncoder,
+            Clock horloge,
+            @Value("${demonstration.active}") boolean demonstrationActive) {
         this.utilisateurRepository = utilisateurRepository;
         this.passwordEncoder = passwordEncoder;
         this.horloge = horloge;
+        this.demonstrationActive = demonstrationActive;
         this.empreinteFactice = calculerEmpreinte("mot de passe factice");
     }
 
@@ -108,6 +122,46 @@ public class UtilisateurService {
             // Compte bloqué, ou déjà supprimé par une requête simultanée
             throw utilisateurRepository.existsById(id) ? suppressionRefusee() : compteIndisponible();
         }
+    }
+
+    /**
+     * Crée le compte de démonstration s'il n'existe pas, lui donne un nouveau mot de passe que personne ne connaît, et
+     * renvoie son id.
+     */
+    @Transactional
+    public Long preparerCompteDemonstration() {
+        String empreinte = calculerEmpreinte(createMotDePasseAleatoire());
+        Utilisateur compte =
+                utilisateurRepository.findByEmail(EMAIL_DEMONSTRATION).orElse(null);
+        if (compte == null) {
+            compte = utilisateurRepository.save(new Utilisateur(EMAIL_DEMONSTRATION, empreinte));
+        } else {
+            // Pas de save() : Hibernate enregistre le changement à la fin de la transaction
+            compte.updateMotDePasse(empreinte);
+        }
+        return Objects.requireNonNull(compte.getId());
+    }
+
+    public void verifierDemonstrationActive() {
+        if (!demonstrationActive) {
+            throw new DemonstrationIndisponibleException();
+        }
+    }
+
+    /** Sans mot de passe ni contrôle du blocage : des échecs de connexion ne ferment pas la démonstration. */
+    @Transactional(readOnly = true)
+    public Long getIdCompteDemonstration() {
+        verifierDemonstrationActive();
+        return utilisateurRepository
+                .findByEmail(EMAIL_DEMONSTRATION)
+                .map(Utilisateur::getId)
+                .orElseThrow(DemonstrationIndisponibleException::new);
+    }
+
+    private String createMotDePasseAleatoire() {
+        byte[] octets = new byte[OCTETS_MOT_DE_PASSE_DEMONSTRATION];
+        generateurAleatoire.nextBytes(octets);
+        return Base64.getEncoder().encodeToString(octets);
     }
 
     private void enregistrerEchec(String email) {

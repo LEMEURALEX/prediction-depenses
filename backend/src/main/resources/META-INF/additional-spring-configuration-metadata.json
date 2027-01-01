@@ -9,6 +9,11 @@
       "name": "connexion.cookie-secure",
       "type": "java.lang.Boolean",
       "description": "Cookie de connexion envoyé en HTTPS uniquement. À désactiver seulement en local."
+    },
+    {
+      "name": "demonstration.active",
+      "type": "java.lang.Boolean",
+      "description": "Compte de démonstration ouvert à tous sans mot de passe, remis à zéro chaque nuit."
     }
   ]
 }
