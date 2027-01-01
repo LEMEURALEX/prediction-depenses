@@ -1,10 +1,10 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { MESSAGE_GENERAL } from '../commun/erreursFormulaire'
 import { useSession } from './contexteSession'
 import styles from './EnTete.module.css'
 
-/** En-tête commun aux pages réservées aux utilisateurs connectés. */
-function EnTete() {
+/** En-tête des pages connectées ; `children` : onglets, entre l'identité et la déconnexion. */
+function EnTete({ children }: { children: ReactNode }) {
   const { etat, deconnecter } = useSession()
   const [envoiEnCours, setEnvoiEnCours] = useState(false)
   const [enErreur, setEnErreur] = useState(false)
@@ -29,8 +29,9 @@ function EnTete() {
         <strong>Prédiction des dépenses</strong>
         <span className={styles.email}>{etat.utilisateur.email}</span>
       </div>
+      {children}
       <button
-        className="bouton bouton-secondaire"
+        className={`bouton bouton-secondaire ${styles.deconnexion}`}
         type="button"
         disabled={envoiEnCours}
         onClick={() => void quitter()}

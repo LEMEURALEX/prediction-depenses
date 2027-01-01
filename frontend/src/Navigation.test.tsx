@@ -1,6 +1,6 @@
 import { fireEvent, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { afficherApplication, echec, simulerApi, utilisateur } from './test/application'
+import { afficherApplication, echec, EMAIL, simulerApi, utilisateur } from './test/application'
 
 const MOI = 'GET /api/utilisateurs/moi'
 
@@ -51,6 +51,26 @@ describe('Onglets', () => {
     verifierOngletActif('Mouvements')
     fireEvent.click(screen.getByRole('link', { name: 'Budget' }))
     await verifierPage('Budget', 'mars 2026')
+  })
+
+  it('ordre_identite_onglets_deconnexion_contenu', async () => {
+    simulerApi({ [MOI]: [utilisateur] })
+    afficherApplication('/mouvements?mois=2026-03')
+    await verifierPage('Mouvements', 'mars 2026')
+    const attendus = [
+      screen.getByText(EMAIL),
+      screen.getByRole('link', { name: 'Budget' }),
+      screen.getByRole('link', { name: 'Mouvements' }),
+      screen.getByRole('link', { name: 'Prévisions' }),
+      screen.getByRole('button', { name: 'Se déconnecter' }),
+      screen.getByRole('button', { name: 'Mois précédent' }),
+      screen.getByRole('button', { name: 'Mois suivant' }),
+      screen.getByRole('link', { name: 'Ajouter un mouvement' }),
+    ]
+    const enOrdre = [...document.querySelectorAll<HTMLElement>('*')].filter((element) =>
+      attendus.includes(element),
+    )
+    expect(enOrdre).toEqual(attendus)
   })
 
   it('absents_sans_connexion', async () => {
