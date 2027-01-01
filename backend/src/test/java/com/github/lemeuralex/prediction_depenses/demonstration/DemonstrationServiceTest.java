@@ -28,7 +28,7 @@ class DemonstrationServiceTest {
     class Accepte {
 
         @Test
-        void exemples_a_la_date_de_paris() {
+        void exemples_a_date_de_paris() {
             given(utilisateurService.preparerCompteDemonstration()).willReturn(7L);
 
             service.remplacerExemples();

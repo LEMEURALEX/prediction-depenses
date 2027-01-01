@@ -34,7 +34,7 @@ class PlanificationDemonstrationTest {
         }
 
         @Test
-        void echec_sans_arret_ni_message_dans_les_logs(CapturedOutput logs) {
+        void echec_sans_arret_ni_message_dans_logs(CapturedOutput logs) {
             willThrow(new DataIntegrityViolationException("message SQL confidentiel"))
                     .given(service)
                     .remplacerExemples();
