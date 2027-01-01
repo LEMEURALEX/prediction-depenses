@@ -5,6 +5,10 @@ on:
     branches: [main]
   pull_request:
 
+# Lecture seule par défaut : chaque job demande ce dont il a besoin en plus
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -74,3 +78,40 @@ jobs:
 
       - name: Construire l'image Docker
         run: docker build -t prediction-depenses-frontend .
+  
+  publier:
+    # Seulement après une fusion sur main, si les deux jobs ont réussi
+    if: github.event_name == 'push'
+    needs: [build, frontend]
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      packages: write
+
+    strategy:
+      matrix:
+        service: [backend, frontend]
+
+    env:
+      # En minuscules : obligatoire dans un nom d'image
+      IMAGE: ghcr.io/lemeuralex/prediction-depenses-${{ matrix.service }}:${{ github.sha }}
+
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v7
+
+      - name: Se connecter au registre
+        env:
+          JETON: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$JETON" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Construire l'image
+        run: |
+          docker build \
+            --label "org.opencontainers.image.source=https://github.com/LEMEURALEX/prediction-depenses" \
+            --label "org.opencontainers.image.revision=${{ github.sha }}" \
+            -t "$IMAGE" ${{ matrix.service }}
+
+      - name: Publier l'image
+        run: docker push "$IMAGE"
