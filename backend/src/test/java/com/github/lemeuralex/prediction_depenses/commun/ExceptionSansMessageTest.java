@@ -1,4 +1,4 @@
-package com.github.lemeuralex.prediction_depenses.commun.internal;
+package com.github.lemeuralex.prediction_depenses.commun;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
