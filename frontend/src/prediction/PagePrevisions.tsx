@@ -9,9 +9,11 @@ function PagePrevisions() {
   const mois = lireMois(parametres.get('mois'))
 
   return (
-    <main className="page">
-      <h1>Prévisions</h1>
-      <SelecteurMois mois={mois} changer={(nouveau) => setParametres({ mois: nouveau })} />
+    <main className="page page-large">
+      <div className="entete-page">
+        <h1>Prévisions</h1>
+        <SelecteurMois mois={mois} changer={(nouveau) => setParametres({ mois: nouveau })} />
+      </div>
       <Projection mois={mois} />
       <Historique mois={mois} />
     </main>

@@ -79,6 +79,27 @@ a {
   padding: 32px var(--espace);
 }
 
+/* Titre de la page, mois affiché et action éventuelle */
+.entete-page {
+  display: grid;
+  gap: 24px;
+}
+
+@media (min-width: 1024px) {
+  .page-large {
+    max-width: var(--largeur-max);
+  }
+
+  .entete-page {
+    display: flex;
+    align-items: center;
+  }
+
+  .entete-page h1 {
+    margin-right: auto;
+  }
+}
+
 .carte {
   padding: 20px;
   border-radius: var(--rayon-carte);
