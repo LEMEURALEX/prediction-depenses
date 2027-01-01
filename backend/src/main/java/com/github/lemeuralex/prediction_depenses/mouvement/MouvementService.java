@@ -9,7 +9,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Toutes les opérations portent uniquement sur les mouvements de l'utilisateur connecté. */
+/**
+ * Toutes les opérations portent uniquement sur les mouvements de l'utilisateur connecté, sauf
+ * {@link #remplacerMouvements}, appelée sans utilisateur connecté.
+ */
 @Service
 @RequiredArgsConstructor
 public class MouvementService {
@@ -20,15 +23,7 @@ public class MouvementService {
     @Transactional
     public MouvementResponse createMouvement(MouvementRequest request) {
 
-        Mouvement mouvement = new Mouvement(
-                utilisateurService.getIdUtilisateurConnecte(),
-                request.libelle(),
-                request.montant(),
-                request.sens(),
-                request.recurrence(),
-                request.categorie(),
-                request.dateMouvement(),
-                request.dateFin());
+        Mouvement mouvement = createEntite(utilisateurService.getIdUtilisateurConnecte(), request);
 
         mouvementRepository.save(mouvement);
 
@@ -78,6 +73,31 @@ public class MouvementService {
         // deleteById ignore silencieusement un id inconnu
         Mouvement mouvement = getMouvement(id);
         mouvementRepository.delete(mouvement);
+    }
+
+    /**
+     * Remplace tous les mouvements d'un utilisateur, ou aucun en cas d'échec.
+     *
+     * <p>L'id vient de l'appelant : ne jamais y passer une valeur reçue d'une requête HTTP.
+     */
+    @Transactional
+    public void remplacerMouvements(Long idUtilisateur, List<MouvementRequest> requests) {
+        mouvementRepository.deleteByUtilisateurId(idUtilisateur);
+        mouvementRepository.saveAll(requests.stream()
+                .map(request -> createEntite(idUtilisateur, request))
+                .toList());
+    }
+
+    private static Mouvement createEntite(Long idUtilisateur, MouvementRequest request) {
+        return new Mouvement(
+                idUtilisateur,
+                request.libelle(),
+                request.montant(),
+                request.sens(),
+                request.recurrence(),
+                request.categorie(),
+                request.dateMouvement(),
+                request.dateFin());
     }
 
     /** Mouvement d'un autre utilisateur : même erreur qu'un id inconnu, pour ne pas révéler qu'il existe. */

@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -12,6 +13,11 @@ public interface MouvementRepository extends JpaRepository<Mouvement, Long> {
     Optional<Mouvement> findByIdAndUtilisateurId(Long id, Long utilisateurId);
 
     List<Mouvement> findByUtilisateurId(Long utilisateurId);
+
+    /** En une seule instruction SQL, sans charger les mouvements. */
+    @Modifying
+    @Query("delete from Mouvement m where m.utilisateurId = :utilisateurId")
+    void deleteByUtilisateurId(@Param("utilisateurId") Long utilisateurId);
 
     /**
      * Mouvements de l'utilisateur : ponctuels de la période (bornes incluses) et fixes en cours pendant celle-ci,
